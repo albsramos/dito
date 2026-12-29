@@ -50,14 +50,26 @@ struct FakeModelManager: SpeechModelManaging {
     var isFailing = false
     var steps: [ModelDownload] = []
     var duration = Duration.zero
+    /// Keeps the download going until this returns.
+    var hold: @Sendable () async -> Void = {}
     func isInstalled(_ model: SpeechModel) -> Bool { installed.contains(model) }
     func isSupported(_ model: SpeechModel) -> Bool { true }
     func download(_ model: SpeechModel, onProgress: @escaping @Sendable (ModelDownload) -> Void) async throws {
         steps.forEach(onProgress)
         try await Task.sleep(for: duration)
+        await hold()
         if isFailing { throw URLError(.notConnectedToInternet) }
     }
     func remove(_ model: SpeechModel) throws {}
+}
+
+/// Waits until something is true, for up to about five seconds. Fixed waits fail when the machine is busy.
+@MainActor
+func eventually(_ isTrue: () -> Bool) async throws {
+    for _ in 0..<500 {
+        if isTrue() { return }
+        try await Task.sleep(for: .milliseconds(10))
+    }
 }
 
 func temporaryFile() -> URL {
