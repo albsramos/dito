@@ -29,6 +29,7 @@ scripts/draw-icon.py       draws the logo; Resources/AppIcon.icns is made from R
 4. Boolean properties start with `is`, `are` or `has`.
 5. Files stay under 250 lines, subviews are flat and private.
 6. Colours come from `Theme`. The accent is for primary buttons only.
+7. The ideas are Alberto's, so commits are too: `git commit --author="albsramos <43968134+albsramos@users.noreply.github.com>"`, with Claude as co-author.
 
 ## Read before you…
 
