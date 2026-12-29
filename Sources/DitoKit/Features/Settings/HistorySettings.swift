@@ -12,6 +12,7 @@ struct HistorySettings: View {
                 Text("Keep history").foregroundStyle(Theme.text)
                 Spacer()
                 Toggle("Keep history", isOn: Binding { store.isKept } set: { store.keep($0) })
+                    .tint(Theme.accent)
                     .toggleStyle(.switch)
                     .labelsHidden()
             }

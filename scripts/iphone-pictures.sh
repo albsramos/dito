@@ -20,6 +20,10 @@ done
 open_scene talk; sleep 7; picture phone-talk
 # Another app in front, so the Dynamic Island takes over.
 xcrun simctl launch "$phone" com.apple.Preferences >/dev/null; sleep 3; picture phone-island
+# Why the island is missing, if it is.
+xcrun simctl spawn "$phone" log show --last 1m --style compact \
+  --predicate 'subsystem == "com.albsramos.dito.phone" OR (eventMessage CONTAINS "com.albsramos.dito.phone" AND messageType >= error)' \
+  | cut -c1-300 | tail -40 || true
 
 # The island opening by itself and the wave flying to its small place.
 open_scene island; sleep 3

@@ -1,5 +1,6 @@
 import ActivityKit
 import DitoKit
+import OSLog
 import UIKit
 
 /// Keeps the Dynamic Island in step with the dictation.
@@ -45,7 +46,12 @@ final class IslandController {
         for old in Activity<TalkActivity>.activities { Task { await old.end(nil, dismissalPolicy: .immediate) } }
         (state, pausedAt) = (TalkActivity.ContentState(), nil)
         // Fails only if Live Activities are turned off. Dictating in the open app still works then.
-        activity = try? Activity.request(attributes: TalkActivity(), content: content)
+        do {
+            activity = try Activity.request(attributes: TalkActivity(), content: content)
+        } catch {
+            activity = nil
+            Logger(subsystem: "com.albsramos.dito.phone", category: "island").error("No island: \(error, privacy: .public)")
+        }
         open(title: "Dito", body: "Listening")
     }
 

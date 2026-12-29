@@ -19,7 +19,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build -project ios/Dito.xcodeproj -scheme "Dito for iPhone" -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 CODE_SIGN_IDENTITY=- \
             2>&1 | tee build.log | grep -E "error:|warning: .*(Sources|ios)/|BUILD" || { tail -60 build.log; exit 1; }
       - name: Take pictures
         timeout-minutes: 15
