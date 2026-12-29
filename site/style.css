@@ -47,7 +47,7 @@ small { font-size: 15px; color: var(--dim); }
 /* On phones and upright tablets the screen stands up too, so it fits without being cut off. */
 .tall #menubar span { display: none; }
 .tall #menubar { height: 2em; }
-.tall #letter { left: 7%; right: 7%; top: 60%; height: 33%; }
+.tall #letter { left: 7%; right: 7%; top: 47%; height: 33%; }
 
 section { max-width: 1040px; margin: 0 auto; padding: 64px max(5vw, 20px); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 20px 64px; }
 section + section { border-top: 1px solid #262626; }
