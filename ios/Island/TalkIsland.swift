@@ -21,11 +21,11 @@ struct TalkIsland: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) { Expanded(state: state) }
             } compactLeading: {
-                Wave(state: state, place: .left, height: 24).frame(width: 44)
+                Orb(state: state, size: 25).padding(.leading, 2)
             } compactTrailing: {
                 Compact(state: state)
             } minimal: {
-                Wave(state: state, place: .left, height: 20).frame(width: 24)
+                Orb(state: state, size: 22)
             }
             .keylineTint(Theme.Notch.ripple[0])
         }
@@ -43,7 +43,7 @@ private struct Expanded: View {
                     Text("Tap to copy").font(.system(size: 14)).foregroundStyle(Theme.Notch.secondaryText)
                 }
             } else {
-                Wave(state: state, place: .whole, height: 44)
+                Wave(state: state).frame(height: 44)
                 Words(state: state, lines: 2)
                 Buttons(state: state)
             }
@@ -68,7 +68,7 @@ private struct LockScreen: View {
             }
             if state.step == .failed { Words(state: state, lines: 2) }
             if state.step.isOpen {
-                Wave(state: state, place: .whole, height: 44)
+                Wave(state: state).frame(height: 44)
                 Buttons(state: state)
             }
         }
@@ -141,13 +141,18 @@ private struct Clock: View {
     }
 }
 
-/// The wave carries on at the other side of the camera.
+/// How long you've been talking, or what's happening instead.
 private struct Compact: View {
     let state: TalkActivity.ContentState
 
     var body: some View {
         if state.step == .listening {
-            Wave(state: state, place: .right, height: 24).frame(width: 44)
+            Text(timerInterval: state.startedAt...state.startedAt.addingTimeInterval(8 * 3600), countsDown: false)
+                .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                .foregroundStyle(Theme.Notch.text)
+                .multilineTextAlignment(.trailing)
+                // The timer would take all the room it can get.
+                .frame(width: 42)
         } else {
             Image(systemName: state.step.symbol)
                 .font(.system(size: 13, weight: .semibold))
