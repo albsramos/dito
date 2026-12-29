@@ -29,11 +29,12 @@ public final class PhoneApp {
 
     init(
         recorder: any AudioRecording = MicRecorder(), transcriber: any SpeechTranscribing = FluidSpeechService(),
-        manager: any SpeechModelManaging = FluidModelManager(), history: HistoryStore = HistoryStore(),
+        manager: any SpeechModelManaging = FluidModelManager(), history: HistoryStore? = nil,
         defaults: UserDefaults = .standard
     ) {
         PhoneBackup.exclude()
         self.transcriber = transcriber
+        let history = history ?? HistoryStore()
         self.history = history
         models = ModelStore(manager: manager, defaults: defaults)
         dictation = DictationStore(
