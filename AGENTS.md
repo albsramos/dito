@@ -24,7 +24,7 @@ scripts/draw-icon.py       draws the logo; Resources/AppIcon.icns is made from R
 ## Always
 
 1. Dependencies point inward: `views → stores → services → domain`.
-2. Nothing goes online except downloading a model the user asked for. No analytics, no update checks.
+2. Nothing goes online unless the user asks: downloading a model, or checking for updates. No analytics, nothing in the background.
 3. Audio stays in memory. Never write it to disk.
 4. Boolean properties start with `is`, `are` or `has`.
 5. Files stay under 250 lines, subviews are flat and private.

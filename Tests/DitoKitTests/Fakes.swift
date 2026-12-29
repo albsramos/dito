@@ -63,6 +63,11 @@ struct FakeModelManager: SpeechModelManaging {
     func remove(_ model: SpeechModel) throws {}
 }
 
+struct FakeUpdateChecker: UpdateChecking {
+    var newest: Result<AppVersion?, URLError> = .success(nil)
+    func newestVersion() async throws -> AppVersion? { try newest.get() }
+}
+
 /// Waits until something is true, for up to about five seconds. Fixed waits fail when the machine is busy.
 @MainActor
 func eventually(_ isTrue: () -> Bool) async throws {

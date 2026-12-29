@@ -9,6 +9,10 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$products/Dito" "$app/Contents/MacOS/"
 cp Resources/Info.plist "$app/Contents/"
+# A release is named by its tag, so the app always knows its real version.
+if [ "${GITHUB_REF_TYPE:-}" = tag ]; then
+  /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${GITHUB_REF_NAME#v}" "$app/Contents/Info.plist"
+fi
 cp Resources/AppIcon.icns "$app/Contents/Resources/"
 for bundle in "$products"/*.bundle; do
   if [ -e "$bundle" ]; then cp -R "$bundle" "$app/Contents/Resources/"; fi

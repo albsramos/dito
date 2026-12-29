@@ -19,11 +19,15 @@ struct SnapshotTests {
         for scheme in [ColorScheme.light, .dark] {
             let state = MainViewState(defaults: temporaryDefaults())
             state.choose(scheme)
-            let view = MainView(state: state, models: models, history: history, shortcuts: ShortcutStore(defaults: temporaryDefaults())) { _ in }
+            let updates = UpdateStore(checker: FakeUpdateChecker(newest: .success(AppVersion("0.2.0"))), current: AppVersion("0.1.0")!)
+            let shortcuts = ShortcutStore(defaults: temporaryDefaults())
+            let view = MainView(state: state, models: models, history: history, shortcuts: shortcuts, updates: updates) { _ in }
             let size = CGSize(width: 760, height: 560)
             try await save(view, "history-\(scheme)", size: size, scheme: scheme)
             state.page = .settings
             try await save(view, "settings-\(scheme)", size: size, scheme: scheme)
+            await updates.check()
+            try await save(view, "settings-update-\(scheme)", size: size, scheme: scheme)
         }
         let fresh = ModelStore(manager: FakeModelManager(), defaults: temporaryDefaults())
         try await save(WelcomeView(store: fresh).background(Theme.background), "welcome", size: CGSize(width: 760, height: 560), scheme: .light)
