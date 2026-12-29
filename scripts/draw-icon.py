@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
 """Draws the logo: threads of light on black, in the notch's own colours.
 
-Writes Resources/icon.svg (the app) and site/icon.svg (browser tabs, with fewer and thicker threads).
+Writes Resources/icon.svg (the app) and site/icon.svg (browser tabs, with thicker threads).
 """
 import math
 from pathlib import Path
 
-COLOURS = ["#FF6B4A", "#FFBE5C", "#5CD6FF", "#FF8496", "#FFF0D7"]
+# Each thread keeps its place in the wave, so leaving some out doesn't change the shape.
+THREADS = {0: "#FF6B4A", 1: "#FFBE5C", 2: "#5CD6FF", 3: "#FF8496", 4: "#FFF0D7"}
+SHOWN = [0, 2, 4]
 
 
-def threads(colours, width, height, left=22.0):
+def threads(width, height, left=22.0, shown=SHOWN):
     defs = lines = ""
     span = 256 - 2 * left
-    for k, colour in enumerate(colours):
+    for k in shown:
+        colour = THREADS[k]
         points = []
         for step in range(97):
             u = step / 96
@@ -35,5 +38,5 @@ def svg(view, tile, art):
 
 root = Path(__file__).resolve().parent.parent
 # macOS leaves a margin around the tile: 824 of 1024 points.
-(root / "Resources/icon.svg").write_text(svg("-31 -31 318 318", 57, threads(COLOURS, 6.5, 66)))
-(root / "site/icon.svg").write_text(svg("0 0 256 256", 57, threads([COLOURS[0], COLOURS[2], COLOURS[4]], 15, 74, left=14)))
+(root / "Resources/icon.svg").write_text(svg("-31 -31 318 318", 57, threads(8.5, 66)))
+(root / "site/icon.svg").write_text(svg("0 0 256 256", 57, threads(13, 76, left=12)))
