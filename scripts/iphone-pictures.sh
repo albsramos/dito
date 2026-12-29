@@ -14,12 +14,13 @@ picture() {
 }
 open_scene() { SIMCTL_CHILD_DITO_DEMO="$1" xcrun simctl launch --terminate-running-process "$phone" com.albsramos.dito.phone >/dev/null; }
 
+swiftc -o /tmp/film-strip "$(dirname "$0")/film-strip.swift"
 # film <name> <seconds> <top|bottom>
 film() {
   xcrun simctl io "$phone" recordVideo --codec h264 --force "/tmp/$1.mov" >/dev/null 2>&1 &
   local recording=$!
   sleep "$2"; kill -INT "$recording"; wait "$recording" || true
-  swift "$(dirname "$0")/film-strip.swift" "/tmp/$1.mov" "/tmp/$1-film.jpg" "$3"
+  /tmp/film-strip "/tmp/$1.mov" "/tmp/$1-film.jpg" "$3"
   echo "PREVIEW phone-film-$1 $(base64 -i "/tmp/$1-film.jpg" | tr -d '\n')"
 }
 
@@ -27,7 +28,7 @@ for scene in welcome home settings; do
   open_scene "$scene"; sleep 5; picture "phone-$scene"
 done
 # Talk turning into Done, Cancel and Pause, a second after opening.
-open_scene talk & film buttons 6 bottom
+open_scene talk & film buttons 12 bottom
 open_scene talk; sleep 7; picture phone-talk
 # Another app in front, so the Dynamic Island takes over.
 xcrun simctl launch "$phone" com.apple.Preferences >/dev/null; sleep 3; picture phone-island

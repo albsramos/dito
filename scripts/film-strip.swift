@@ -6,8 +6,9 @@ import AppKit
 let video = AVURLAsset(url: URL(fileURLWithPath: CommandLine.arguments[1]))
 let seconds = try await video.load(.duration).seconds
 let frames = AVAssetImageGenerator(asset: video)
-frames.requestedTimeToleranceBefore = .zero
-frames.requestedTimeToleranceAfter = .zero
+let halfFrame = CMTime(value: 1, timescale: 20)
+frames.requestedTimeToleranceBefore = halfFrame
+frames.requestedTimeToleranceAfter = halfFrame
 let (columns, width, height, count) = (6, 400, 140, min(96, Int(seconds * 10)))
 let rows = (count + columns - 1) / columns
 let sheet = CGContext(
@@ -16,9 +17,11 @@ let sheet = CGContext(
 sheet.interpolationQuality = .high
 // The end of the film.
 let start = max(0, seconds - Double(count) / 10)
-for index in 0..<count {
-    let isBottom = CommandLine.arguments.last == "bottom"
-    guard let frame = try? await frames.image(at: CMTime(seconds: start + Double(index) / 10, preferredTimescale: 600)).image,
+let isBottom = CommandLine.arguments.last == "bottom"
+let times = (0..<count).map { CMTime(seconds: start + Double($0) / 10, preferredTimescale: 600) }
+// All at once, because looking up frames one by one decodes the film again every time.
+for await result in frames.images(for: times) {
+    guard let index = times.firstIndex(of: result.requestedTime), let frame = try? result.image,
         let part = frame.cropping(to: CGRect(
             x: 0, y: isBottom ? frame.height - frame.width * height / width : 0,
             width: frame.width, height: frame.width * height / width))
