@@ -42,7 +42,7 @@ struct PhonePanel: View {
             EmptyView()
         case .listening, .paused, .finishing:
             PhoneTranscript(store: store)
-                .padding(EdgeInsets(top: shape.top - shape.y + 76, leading: 20, bottom: 20, trailing: 20))
+                .padding(EdgeInsets(top: shape.top - shape.y + 76, leading: 20, bottom: 24, trailing: 20))
                 .frame(width: shape.size.width, height: shape.size.height)
                 .transition(.opacity)
         case .finished(let message), .failed(let message):
@@ -74,46 +74,22 @@ struct PhonePanelShape: Equatable {
         case .waking:
             (y, size, radius) = (edge, CGSize(width: 220, height: top + 30), 40)
         case .listening, .paused, .finishing:
-            (y, size, radius) = (edge, CGSize(width: screen - edge * 2, height: top + 300), 48)
+            (y, size, radius) = (edge, CGSize(width: screen - edge * 2, height: top + 240), 48)
         case .finished, .failed:
             (y, size, radius) = (edge, CGSize(width: min(screen - edge * 2, 300), height: top + 36), 40)
         }
     }
 }
 
-/// The live words, Cancel, Pause and Done.
+/// The live words.
 private struct PhoneTranscript: View {
     let store: DictationStore
 
     var body: some View {
-        VStack(spacing: 16) {
-            words.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            HStack(spacing: 10) {
-                iconButton("Cancel", "xmark") { store.cancel() }
-                iconButton(isPaused ? "Resume" : "Pause", isPaused ? "play.fill" : "pause.fill") {
-                    isPaused ? store.resume() : store.pause()
-                }
-                .disabled(isFinishing)
-                Spacer()
-                Button {
-                    Task { await store.finish() }
-                } label: {
-                    Text(isFinishing ? "Finishing" : "Done")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 28)
-                        .frame(height: 48)
-                        .background(Theme.accent.opacity(isFinishing ? 0.6 : 1), in: .capsule)
-                        .contentShape(.capsule)
-                }
-                .buttonStyle(.plain)
-                .disabled(isFinishing)
-            }
-        }
+        words.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
     }
 
     private var isPaused: Bool { store.phase == .paused }
-    private var isFinishing: Bool { store.phase == .finishing }
 
     @ViewBuilder private var words: some View {
         if store.transcript.isEmpty {
@@ -138,20 +114,6 @@ private struct PhoneTranscript: View {
                 }
                 .accessibilityAddTraits(.updatesFrequently)
         }
-    }
-
-    private func iconButton(_ title: String, _ systemImage: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 17, weight: .semibold))
-                .contentTransition(.symbolEffect(.replace))
-                .foregroundStyle(Theme.Notch.text)
-                .frame(width: 48, height: 48)
-                .background(Theme.Notch.selected, in: .circle)
-                .contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
     }
 }
 #endif

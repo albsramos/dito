@@ -17,6 +17,11 @@ public struct PhoneView: View {
             }
             PhonePanel(store: app.dictation)
         }
+        .overlay(alignment: .bottom) {
+            if app.models.isReady {
+                PhoneControls(store: app.dictation).padding(.bottom, 8).transition(.opacity)
+            }
+        }
         .animation(.smooth(duration: 0.4), value: app.models.isReady)
         .background(Theme.background)
         .sheet(isPresented: $app.isSettingsOpen) { PhoneSettings(app: app) }
@@ -42,27 +47,14 @@ public struct PhoneView: View {
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 12) {
                 if app.isCopiedShown { copied.transition(.opacity) }
-                talk
+                // PhoneControls goes here, above everything else.
+                Color.clear.frame(height: PhoneControls.height)
             }
             .padding(.bottom, 8)
             .frame(maxWidth: .infinity)
             .background { fade }
             .animation(.smooth(duration: 0.3), value: app.isCopiedShown)
         }
-    }
-
-    private var talk: some View {
-        Button {
-            Task { await app.dictation.start() }
-        } label: {
-            Label("Talk", systemImage: "waveform")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 168, height: 56)
-                .background(Theme.accent, in: .capsule)
-                .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
     }
 
     private var copied: some View {
