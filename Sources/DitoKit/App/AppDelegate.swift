@@ -9,6 +9,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     private let history = HistoryStore()
     private let models = ModelStore(manager: FluidModelManager())
     private let shortcuts = ShortcutStore()
+    private let updates = UpdateStore(checker: GitHubReleases(), current: AppDelegate.version)
     private let mainState = MainViewState()
     private lazy var dictation = DictationStore(
         recorder: MicRecorder(), transcriber: transcriber, inserter: inserter, models: models, history: history)
@@ -79,6 +80,15 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         showWindow()
     }
 
+    @objc private func checkForUpdates() {
+        showSettings()
+        Task { await updates.check() }
+    }
+
+    private static var version: AppVersion {
+        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String).flatMap(AppVersion.init) ?? AppVersion("0.0.0")!
+    }
+
     private func showWindow() {
         let window = window ?? makeWindow()
         self.window = window
@@ -89,7 +99,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     }
 
     private func makeWindow() -> NSWindow {
-        let view = MainView(state: mainState, models: models, history: history, shortcuts: shortcuts) { [inserter] in inserter.copy($0) }
+        let view = MainView(state: mainState, models: models, history: history, shortcuts: shortcuts, updates: updates) { [inserter] in inserter.copy($0) }
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 760, height: 560),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered,
@@ -114,6 +124,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         menu.addItem(.separator())
         menu.addItem(withTitle: "History", action: #selector(showHistory), keyEquivalent: "")
         menu.addItem(withTitle: "Settings", action: #selector(showSettings), keyEquivalent: ",")
+        menu.addItem(withTitle: "Check for updates", action: #selector(checkForUpdates), keyEquivalent: "")
         menu.items.forEach { $0.target = self }
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Dito", action: #selector(NSApplication.terminate), keyEquivalent: "q")

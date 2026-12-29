@@ -15,9 +15,14 @@ public protocol SpeechTranscribing: Sendable {
 public protocol SpeechModelManaging: Sendable {
     func isInstalled(_ model: SpeechModel) -> Bool
     func isSupported(_ model: SpeechModel) -> Bool
-    /// The only thing in Dito that goes online.
+    /// Goes online. Only this and `UpdateChecking` do.
     func download(_ model: SpeechModel, onProgress: @escaping @Sendable (ModelDownload) -> Void) async throws
     func remove(_ model: SpeechModel) throws
+}
+
+public protocol UpdateChecking: Sendable {
+    /// Goes online, so call it only when the user asks. Nil if nothing has been released.
+    func newestVersion() async throws -> AppVersion?
 }
 
 public protocol AudioRecording: AnyObject {
