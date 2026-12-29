@@ -47,17 +47,18 @@ final class IslandController {
         (state, pausedAt) = (TalkActivity.ContentState(), nil)
         // Fails only if Live Activities are turned off. Dictating in the open app still works then.
         activity = try? Activity.request(attributes: TalkActivity(), content: content)
+        open(title: "Dito", body: "Listening")
     }
 
-    /// iOS slides from one wave to the next, so two a second look like constant movement.
     private func keepWaving() {
         wave?.cancel()
         wave = Task { [weak self] in
             while !Task.isCancelled, let self {
-                state.wave = Self.shape(level: Double(dictation.level))
+                state.level = 0.3 + 0.7 * Double(dictation.level)
+                state.time += TalkActivity.updateSeconds
                 state.words = Self.ending(of: dictation.transcript)
                 send()
-                try? await Task.sleep(for: .milliseconds(500))
+                try? await Task.sleep(for: .seconds(TalkActivity.updateSeconds))
             }
         }
     }
@@ -66,7 +67,7 @@ final class IslandController {
         wave?.cancel()
         state.step = step
         state.words = Self.ending(of: dictation.transcript)
-        state.wave = Self.shape(level: 0)
+        state.level = 0
         send()
     }
 
@@ -74,11 +75,7 @@ final class IslandController {
         guard activity != nil else { return rest() }
         rest(step)
         state.words = Self.ending(of: words)
-        // Opens the island by itself for a moment, so you see the words without touching it.
-        let isAway = UIApplication.shared.applicationState != .active
-        send(alert: isAway
-            ? AlertConfiguration(title: step == .done ? "Dito" : "Dito stopped", body: "\(state.words)", sound: .default)
-            : nil)
+        open(title: step == .done ? "Dito" : "Dito stopped", body: "\(state.words)")
         let finished = activity?.id
         stayAwake()
         Task {
@@ -97,6 +94,13 @@ final class IslandController {
             await ended?.end(nil, dismissalPolicy: .immediate)
             if activity == nil { rest() }
         }
+    }
+
+    /// Opens the island by itself for a moment, so you see the wave and the words without touching it.
+    /// Silent, because a sound would end up in the recording.
+    private func open(title: LocalizedStringResource, body: LocalizedStringResource) {
+        let isAway = UIApplication.shared.applicationState != .active
+        send(alert: isAway ? AlertConfiguration(title: title, body: body, sound: .named("Silence.wav")) : nil)
     }
 
     private func send(alert: AlertConfiguration? = nil) {
@@ -121,15 +125,6 @@ final class IslandController {
         guard backgroundTask != .invalid else { return }
         UIApplication.shared.endBackgroundTask(backgroundTask)
         backgroundTask = .invalid
-    }
-
-    /// Tall in the middle and low at the ends, like Dito's light.
-    static func shape(level: Double) -> [Double] {
-        let count = TalkActivity.ContentState.bars
-        return (0..<count).map { bar in
-            let arch = sin(.pi * (Double(bar) + 0.5) / Double(count))
-            return max(0.08, arch * level * .random(in: 0.35...1))
-        }
     }
 
     /// iOS allows 4 KB per update, and only the newest words fit in the island anyway.
