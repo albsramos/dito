@@ -29,10 +29,16 @@ public struct Shortcut: Codable, Equatable, Sendable {
         return isFunctionKey || !modifiers.isDisjoint(with: [.control, .option, .command])
     }
 
-    public var title: String {
-        let names: [(Modifiers, String)] = [
-            (.control, "Control"), (.option, "Option"), (.shift, "Shift"), (.command, "Command"),
+    /// In words, for VoiceOver: "Option + Space".
+    public var title: String { (held.map(\.name) + [keyName]).joined(separator: " + ") }
+
+    /// As printed on the keyboard: "⌥" and "Space".
+    public var keys: [String] { held.map(\.symbol) + [keyName] }
+
+    private var held: [(name: String, symbol: String)] {
+        let all: [(key: Modifiers, name: String, symbol: String)] = [
+            (.control, "Control", "⌃"), (.option, "Option", "⌥"), (.shift, "Shift", "⇧"), (.command, "Command", "⌘"),
         ]
-        return (names.filter { modifiers.contains($0.0) }.map(\.1) + [keyName]).joined(separator: " + ")
+        return all.filter { modifiers.contains($0.key) }.map { ($0.name, $0.symbol) }
     }
 }

@@ -7,10 +7,18 @@ struct ShortcutRecorder: View {
     @State private var monitor: Any?
 
     var body: some View {
-        Button(store.isRecording ? "Press the keys" : store.shortcut.title) {
+        Button {
             store.isRecording ? stop() : start()
+        } label: {
+            if store.isRecording {
+                Text("Press the keys").font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.secondaryText)
+            } else {
+                KeyCaps(shortcut: store.shortcut)
+            }
         }
-        .buttonStyle(OutlineButtonStyle())
+        .buttonStyle(.plain)
+        .contentShape(.rect)
+        .help("Click to change")
         .accessibilityLabel("Shortcut to start and finish")
         .accessibilityValue(store.shortcut.title)
         .onDisappear(perform: stop)

@@ -6,7 +6,9 @@ struct ShortcutStoreTests {
     private let controlD = Shortcut(keyCode: 2, keyName: "D", modifiers: [.control, .shift])
 
     @Test func startsWithOptionSpace() {
-        #expect(ShortcutStore(defaults: temporaryDefaults()).shortcut.title == "Option + Space")
+        let shortcut = ShortcutStore(defaults: temporaryDefaults()).shortcut
+        #expect(shortcut.title == "Option + Space")
+        #expect(shortcut.keys == ["⌥", "Space"])
     }
 
     @Test func remembersANewShortcut() {
