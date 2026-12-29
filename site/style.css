@@ -34,16 +34,20 @@ small { font-size: 15px; color: var(--dim); }
 #mac { position: absolute; left: 50%; transform-origin: 50% 0; visibility: hidden; will-change: transform; }
 .js #mac { visibility: visible; }
 
-#screen { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 1.4em; }
+#screen { position: relative; background: #7fb0b4 url(wallpaper.jpg) 58% 50% / cover; width: 100%; height: 100%; overflow: hidden; border-radius: 1.4em; }
 #mac::before { content: ""; position: absolute; inset: -.9em; border-radius: 2.2em; background: #000; box-shadow: 0 0 0 .16em #3d3d42; }
-#screen svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 #menubar { position: absolute; inset: 0 0 auto; height: 2.2em; display: flex; align-items: center; gap: 1.4em; padding-left: 1.8em; background: #fff6; color: #09090b; font-size: 1em; }
-#letter { position: absolute; left: 21%; right: 21%; top: 46%; height: 41%; border-radius: 1em; background: #fff; color: #09090b; box-shadow: 0 1.4em 3.4em #0005; font-size: 1.12em; }
+#letter { position: absolute; left: 21%; right: 21%; top: 59%; height: 33%; border-radius: 1em; background: #fff; color: #09090b; box-shadow: 0 1.4em 3.4em #0005; font-size: 1.12em; }
 #letter div { display: flex; gap: .5em; padding: .9em 1em; border-bottom: 1px solid #e4e4e7; }
 #letter i { width: .8em; height: .8em; border-radius: 50%; background: #ff5f57; }
 #letter i:nth-child(2) { background: #febc2e; } #letter i:nth-child(3) { background: #28c840; }
 #letter p { margin: 1em 1.4em 0; line-height: 1.45; }
 #letter em { display: inline-block; width: 2px; height: 1.1em; margin-left: 1px; background: #09090b; vertical-align: -.18em; }
+
+/* On phones and upright tablets the screen stands up too, so it fits without being cut off. */
+.tall #menubar span { display: none; }
+.tall #menubar { height: 2em; }
+.tall #letter { left: 7%; right: 7%; top: 60%; height: 33%; }
 
 section { max-width: 1040px; margin: 0 auto; padding: 64px max(5vw, 20px); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 20px 64px; }
 section + section { border-top: 1px solid #262626; }
@@ -57,4 +61,12 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; }
   .keys li { font-size: 15px; gap: 5px; } .keys { gap: 10px 22px; padding: 14px 12px; }
   .keys kbd { min-width: 34px; height: 34px; padding: 0 9px; font-size: 13px; border-radius: 8px; }
   .middle { gap: 12px; } .middle p { font-size: 17px; }
+}
+@media (max-height: 500px) {
+  .js .keys, .js small { display: none; }
+  #hero header { padding-block: 6px; }
+  #slot { height: 84px; }
+  .middle { gap: 8px; padding-bottom: 14px; }
+  .caption { font-size: 24px; }
+  .caption kbd { height: 32px; min-width: 32px; }
 }
