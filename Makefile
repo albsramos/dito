@@ -1,7 +1,10 @@
-.PHONY: run app check test snapshots
+.PHONY: run app dmg check test snapshots
 
 app: ## Build dist/Dito.app
 	./scripts/bundle.sh
+
+dmg: app ## Build dist/Dito.dmg, the file people download
+	./scripts/dmg.sh
 
 run: app ## Build and open the app
 	open dist/Dito.app

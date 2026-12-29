@@ -19,7 +19,7 @@ struct GitHubReleases: UpdateChecking {
     /// Nil while a release is still waiting for its app to be built.
     static func version(in data: Data) throws -> AppVersion? {
         let release = try JSONDecoder().decode(Release.self, from: data)
-        guard release.assets.contains(where: { $0.name == "Dito.zip" }) else { return nil }
+        guard release.assets.contains(where: { $0.name == "Dito.dmg" }) else { return nil }
         return AppVersion(release.tag_name)
     }
 

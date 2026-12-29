@@ -10,7 +10,7 @@ public final class UpdateStore {
         case available(AppVersion)
     }
 
-    public static let download = URL(string: "https://github.com/albsramos/dito/releases/latest/download/Dito.zip")!
+    public static let download = URL(string: "https://github.com/albsramos/dito/releases/latest/download/Dito.dmg")!
 
     public private(set) var state = State.idle
     public let current: AppVersion

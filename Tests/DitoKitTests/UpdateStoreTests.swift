@@ -32,7 +32,7 @@ struct UpdateStoreTests {
     }
 
     @Test func readsReleasesFromGitHub() throws {
-        let ready = Data(#"{"tag_name": "v0.2.0", "assets": [{"name": "Dito.zip"}]}"#.utf8)
+        let ready = Data(#"{"tag_name": "v0.2.0", "assets": [{"name": "Dito.dmg"}]}"#.utf8)
         #expect(try GitHubReleases.version(in: ready) == AppVersion("0.2.0"))
         let isStillBuilding = Data(#"{"tag_name": "v0.2.0", "assets": []}"#.utf8)
         #expect(try GitHubReleases.version(in: isStillBuilding) == nil)

@@ -19,6 +19,7 @@ Sources/DitoKit/Shared/    Theme (design tokens) and small controls
 docs/                      read on demand
 site/                      the web page: plain HTML, CSS and JavaScript, no build step
 scripts/draw-icon.py       draws the logo; Resources/AppIcon.icns is made from Resources/icon.svg
+scripts/draw-dmg-window.py lays out the download's window; scripts/dmg.sh builds the download
 scripts/draw-banner.py     draws docs/banner.svg, the moving picture in the README
 ```
 

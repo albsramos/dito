@@ -31,7 +31,7 @@ struct UpdateRow: View {
         case .idle, .checking: nil
         case .upToDate: "You have the latest version."
         case .failed: "Couldn't check. Make sure you're online and try again."
-        case .available: "You have \(store.current.title). Once it's downloaded, quit Dito and drag the new one to Applications."
+        case .available: "You have \(store.current.title). Once it's downloaded, quit Dito, open the file and drag the new Dito to Applications."
         }
     }
 
