@@ -59,8 +59,16 @@ public struct FluidModelManager: SpeechModelManaging {
         return true
     }
 
-    public func download(_ model: SpeechModel, onProgress: @escaping @Sendable (Double) -> Void) async throws {
-        try await AsrModels.download(version: model.version) { onProgress($0.fractionCompleted) }
+    public func download(_ model: SpeechModel, onProgress: @escaping @Sendable (ModelDownload) -> Void) async throws {
+        try await AsrModels.download(version: model.version) { progress in
+            switch progress.phase {
+            case .listing: onProgress(.downloading(0))
+            // FluidAudio counts the download as the first half and loading as the second.
+            case .downloading(_, let totalFiles):
+                if totalFiles > 0 { onProgress(.downloading(min(1, progress.fractionCompleted * 2))) }
+            case .compiling: onProgress(.preparing)
+            }
+        }
     }
 
     public func remove(_ model: SpeechModel) throws {

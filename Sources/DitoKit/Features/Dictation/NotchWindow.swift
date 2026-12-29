@@ -7,6 +7,7 @@ public final class NotchWindow {
     private let store: DictationStore
     private let panel: NSPanel
     private var layout = NotchLayout.withoutNotch
+    private let clickAway = ClickAwayMonitor()
     private var shrink: Task<Void, Never>?
     private var screenObserver: (any NSObjectProtocol)?
 
@@ -31,6 +32,12 @@ public final class NotchWindow {
 
     public func update(for phase: DictationPhase) {
         shrink?.cancel()
+        // Only while paused: you can still switch apps while you talk.
+        if phase == .paused {
+            clickAway.start(outside: panel) { [weak self] in Task { await self?.store.putAway() } }
+        } else {
+            clickAway.stop()
+        }
         switch phase {
         case .idle:
             shrink = Task { [weak self] in

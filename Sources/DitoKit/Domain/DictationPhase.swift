@@ -4,11 +4,14 @@ public enum DictationPhase: Equatable, Sendable {
     /// The light has appeared on the notch, which hasn't opened yet.
     case waking
     case listening
+    /// The mic is off but the notch stays open, with everything said so far.
+    case paused
     /// The mic is off and the final transcript is being worked out.
     case finishing
     case finished(message: String)
     case failed(message: String)
 
     public var isRecording: Bool { self == .waking || self == .listening }
-    public var isOpen: Bool { self == .listening || self == .finishing }
+    /// Whether there's a dictation to finish or cancel.
+    public var isActive: Bool { isRecording || self == .paused }
 }

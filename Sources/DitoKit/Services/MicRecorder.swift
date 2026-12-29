@@ -22,12 +22,27 @@ public final class MicRecorder: AudioRecording, @unchecked Sendable {
 
     public func start() throws {
         _ = stop()
+        try listen()
+    }
+
+    public func pause() {
+        engine?.inputNode.removeTap(onBus: 0)
+        engine?.stop()
+        engine = nil
+        lock.withLock { currentLevel = 0 }
+    }
+
+    public func resume() throws {
+        pause()
+        try listen()
+    }
+
+    private func listen() throws {
         // A new engine each time picks up whichever mic is selected now.
         let engine = AVAudioEngine()
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.channelCount > 0, let converter = SampleConverter(from: format) else { throw Failure.noMicrophone }
-        lock.withLock { recorded = [] }
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
             self?.append(converter.convert(buffer))
         }
@@ -44,12 +59,9 @@ public final class MicRecorder: AudioRecording, @unchecked Sendable {
     public func samples() -> [Float] { lock.withLock { recorded } }
 
     public func stop() -> [Float] {
-        engine?.inputNode.removeTap(onBus: 0)
-        engine?.stop()
-        engine = nil
+        pause()
         return lock.withLock {
             defer { recorded = [] }
-            currentLevel = 0
             return recorded
         }
     }

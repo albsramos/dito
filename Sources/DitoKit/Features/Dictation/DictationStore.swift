@@ -48,9 +48,9 @@ public final class DictationStore {
 
     public var level: Float { recorder.level }
 
-    /// The shortcut: starts, or finishes if you're already talking.
+    /// The shortcut: starts, or finishes if a dictation is already open.
     public func toggle() async {
-        if phase.isRecording {
+        if phase.isActive {
             await finish()
         } else if phase != .finishing {
             await start()
@@ -58,7 +58,7 @@ public final class DictationStore {
     }
 
     public func start() async {
-        guard !phase.isRecording, phase != .finishing else { return }
+        guard !phase.isActive, phase != .finishing else { return }
         guard let model = models.defaultModel else {
             onSetupNeeded?()
             return
@@ -88,7 +88,7 @@ public final class DictationStore {
     }
 
     public func finish() async {
-        guard phase.isRecording, let model = models.defaultModel else { return }
+        guard phase.isActive, let model = models.defaultModel else { return }
         let current = session
         let mode = mode
         let samples = recorder.stop()
@@ -118,6 +118,43 @@ public final class DictationStore {
         await show(.finished(message: isCopied ? "Copied. Press ⌘V to paste" : "Dito."), in: current)
     }
 
+    /// Turns the mic off but keeps the notch open. The last words still arrive.
+    public func pause() {
+        guard phase == .listening else { return }
+        recorder.pause()
+        phase = .paused
+    }
+
+    public func resume() {
+        guard phase == .paused else { return }
+        do {
+            try recorder.resume()
+            phase = .listening
+        } catch {
+            let message = transcript.isEmpty ? "Microphone lost" : "Microphone lost. Saved to history"
+            Task {
+                await putAway()
+                // Unless another dictation has started in the meantime.
+                if phase == .idle { await show(.failed(message: message), in: session) }
+            }
+        }
+    }
+
+    public func copy() { inserter.copy(transcript) }
+
+    /// Closes a paused dictation without typing it. The words go to history, so a stray click loses nothing.
+    public func putAway() async {
+        guard phase == .paused, let model = models.defaultModel else { return }
+        let live = transcript
+        let mode = mode
+        session += 1
+        let samples = recorder.stop()
+        phase = .idle
+        let final = (try? await transcriber.transcribe(samples, with: model)) ?? ""
+        let text = final.isEmpty ? live : final
+        if !text.isEmpty { history.add(text, mode: mode) }
+    }
+
     /// Stops without saving or typing anything.
     public func cancel() {
         guard phase != .idle else { return }
@@ -130,12 +167,14 @@ public final class DictationStore {
     private func previews(with model: SpeechModel, in current: Int) async {
         await transcriber.beginRecording()
         var transcribed = 0
-        while current == session, phase.isRecording {
+        // Keeps going while paused, to catch up with the last words.
+        while current == session, phase.isActive {
             let samples = recorder.samples()
-            if samples.count - transcribed >= SampleConverter.sampleRate / 3 {
+            let fresh = samples.count - transcribed
+            if fresh >= SampleConverter.sampleRate / 3 || (phase == .paused && fresh > 0) {
                 transcribed = samples.count
                 let text = try? await transcriber.transcribe(samples, with: model)
-                if let text, !text.isEmpty, current == session, phase.isRecording { transcript = text }
+                if let text, !text.isEmpty, current == session, phase.isActive { transcript = text }
             }
             try? await Task.sleep(for: timing.preview)
         }

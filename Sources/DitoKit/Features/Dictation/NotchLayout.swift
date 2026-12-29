@@ -15,7 +15,7 @@ struct NotchLayout: Equatable {
         switch phase {
         case .idle: hasNotch ? notch : CGSize(width: notch.width, height: 0)
         case .waking: CGSize(width: notch.width + 30, height: notch.height + 10)
-        case .listening, .finishing: CGSize(width: 560, height: notch.height + 186)
+        case .listening, .paused, .finishing: CGSize(width: 560, height: notch.height + 186)
         case .finished, .failed: CGSize(width: 340, height: notch.height + 38)
         }
     }

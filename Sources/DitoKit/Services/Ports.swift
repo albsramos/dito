@@ -16,7 +16,7 @@ public protocol SpeechModelManaging: Sendable {
     func isInstalled(_ model: SpeechModel) -> Bool
     func isSupported(_ model: SpeechModel) -> Bool
     /// The only thing in Dito that goes online.
-    func download(_ model: SpeechModel, onProgress: @escaping @Sendable (Double) -> Void) async throws
+    func download(_ model: SpeechModel, onProgress: @escaping @Sendable (ModelDownload) -> Void) async throws
     func remove(_ model: SpeechModel) throws
 }
 
@@ -25,6 +25,9 @@ public protocol AudioRecording: AnyObject {
     var level: Float { get }
     func requestPermission() async -> Bool
     func start() throws
+    /// Turns the mic off and keeps the recording, so `resume` can add to it.
+    func pause()
+    func resume() throws
     func samples() -> [Float]
     /// Turns the mic off and returns the whole recording.
     func stop() -> [Float]
