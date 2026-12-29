@@ -55,8 +55,8 @@ final class IslandController {
             while !Task.isCancelled, let self {
                 state.level = 0.3 + 0.7 * Double(dictation.level)
                 state.time += TalkActivity.updateSeconds
-                // Long enough for the island to open and shrink again by itself.
-                state.step = state.time < 4 ? .starting : .listening
+                state.step = .listening
+                state.entrance = Self.entrance(after: state.time)
                 state.words = Self.ending(of: dictation.transcript)
                 send()
                 try? await Task.sleep(for: .seconds(TalkActivity.updateSeconds))
@@ -67,6 +67,7 @@ final class IslandController {
     private func rest(_ step: TalkActivity.Step) {
         wave?.cancel()
         state.step = step
+        state.entrance = .settled
         state.words = Self.ending(of: dictation.transcript)
         state.level = 0
         send()
@@ -126,6 +127,16 @@ final class IslandController {
         guard backgroundTask != .invalid else { return }
         UIApplication.shared.endBackgroundTask(backgroundTask)
         backgroundTask = .invalid
+    }
+
+    /// Leaves iOS time to open the island and shrink it again by itself.
+    private static func entrance(after seconds: Double) -> TalkActivity.Entrance {
+        switch seconds {
+        case ..<3: .wide
+        case ..<3.5: .swallowed
+        case ..<4.5: .landed
+        default: .settled
+        }
     }
 
     /// iOS allows 4 KB per update, and only the newest words fit in the island anyway.

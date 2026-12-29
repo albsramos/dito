@@ -38,7 +38,7 @@ private struct Expanded: View {
                 }
             } else {
                 Wave(state: state).frame(height: 44)
-                if state.step != .starting {
+                if state.entrance == .settled {
                     Words(state: state, lines: 2)
                     Buttons(state: state)
                 }
@@ -119,21 +119,12 @@ private struct Buttons: View {
     }
 }
 
-/// Always on the right: three dots at first, then how long you've been talking.
+/// Always on the right: how long you've been talking, or what's happening instead.
 private struct Status: View {
     let state: TalkActivity.ContentState
 
     var body: some View {
         switch state.step {
-        case .starting:
-            HStack(spacing: 4) {
-                ForEach(0..<3, id: \.self) { dot in
-                    let isLit = Int(state.time / TalkActivity.updateSeconds) % 3 == dot
-                    Circle().fill(Theme.Notch.text).frame(width: 5, height: 5).opacity(isLit ? 1 : 0.3)
-                }
-            }
-            .animation(.easeInOut(duration: TalkActivity.updateSeconds), value: state.time)
-            .accessibilityLabel("Listening")
         case .listening:
             // iOS counts by itself, without updates from Dito.
             Text(timerInterval: state.startedAt...state.startedAt.addingTimeInterval(8 * 3600), countsDown: false)
@@ -152,11 +143,11 @@ private struct Status: View {
 }
 
 extension TalkActivity.Step {
-    var isOpen: Bool { self == .starting || self == .listening || self == .paused || self == .finishing }
+    var isOpen: Bool { self == .listening || self == .paused || self == .finishing }
 
     var title: String {
         switch self {
-        case .starting, .listening: "Listening"
+        case .listening: "Listening"
         case .paused: "Paused"
         case .finishing: "Finishing"
         case .done: "Done"
@@ -166,7 +157,7 @@ extension TalkActivity.Step {
 
     var symbol: String {
         switch self {
-        case .starting, .listening: "waveform"
+        case .listening: "waveform"
         case .paused: "pause.fill"
         case .finishing: "ellipsis"
         case .done: "checkmark"

@@ -5,6 +5,9 @@ import SwiftUI
 struct Wave: View {
     let state: TalkActivity.ContentState
 
+    private static let camera = UnitPoint(x: 0.5, y: -0.4)
+    private var isSwallowed: Bool { state.entrance == .swallowed }
+
     var body: some View {
         ZStack {
             ForEach(Array(Theme.Notch.ripple.enumerated()), id: \.offset) { index, color in
@@ -17,6 +20,10 @@ struct Wave: View {
             .blendMode(.plusLighter)
         }
         .opacity(state.level > 0 ? 1 : 0.35)
+        // Spirals up into the camera, which is just above.
+        .scaleEffect(isSwallowed ? 0.02 : 1, anchor: Self.camera)
+        .rotationEffect(.degrees(isSwallowed ? 150 : 0), anchor: Self.camera)
+        .animation(.easeIn(duration: 0.45), value: state.entrance)
         .animation(.linear(duration: TalkActivity.updateSeconds), value: state.time)
         .accessibilityHidden(true)
     }
@@ -27,13 +34,19 @@ struct SmallWave: View {
     let state: TalkActivity.ContentState
     let size: Double
 
+    private var hasLanded: Bool { state.entrance.rawValue >= TalkActivity.Entrance.landed.rawValue }
+
     var body: some View {
         ZStack {
-            glow(Theme.Notch.ripple[0], opacity: 0.65)
-            glow(Theme.Notch.ripple[2], opacity: 0.45)
-                .scaleEffect(0.8)
-                .offset(x: size * 0.16)
-                .rotationEffect(.degrees(state.time * 63))
+            Group {
+                glow(Theme.Notch.ripple[0], opacity: 0.65)
+                glow(Theme.Notch.ripple[2], opacity: 0.45)
+                    .scaleEffect(0.8)
+                    .offset(x: size * 0.16)
+                    .rotationEffect(.degrees(state.time * 63))
+            }
+            // Only once the wave is in place.
+            .scaleEffect(state.entrance == .settled ? 1 : 0)
             // The three colours of the logo. Five would be a blur at this size.
             ForEach([0, 2, 4], id: \.self) { index in
                 let color = Theme.Notch.ripple[index]
@@ -48,7 +61,11 @@ struct SmallWave: View {
                         lineWidth: 1.5)
                     .blendMode(.plusLighter)
             }
+            // Comes out from behind the camera, on the right.
+            .scaleEffect(hasLanded ? 1 : 0.05)
+            .offset(x: hasLanded ? 0 : size)
         }
+        .animation(.spring(duration: 0.5, bounce: 0.35), value: state.entrance)
         .frame(width: size, height: size)
         .opacity(state.level > 0 ? 1 : 0.5)
         .animation(.linear(duration: TalkActivity.updateSeconds), value: state.time)

@@ -7,7 +7,8 @@ permissions:
   contents: read
 concurrency:
   group: iphone-${{ github.ref }}
-  cancel-in-progress: true
+  # Free Macs are rare, so let a build that has one finish.
+  cancel-in-progress: false
 jobs:
   simulator:
     runs-on: macos-26
