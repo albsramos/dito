@@ -23,7 +23,6 @@ final class IslandController {
         case .listening:
             if let pausedAt { state.startedAt += Date().timeIntervalSince(pausedAt) }
             pausedAt = nil
-            state.step = .listening
             keepWaving()
         case .paused:
             pausedAt = Date()
@@ -56,6 +55,8 @@ final class IslandController {
             while !Task.isCancelled, let self {
                 state.level = 0.3 + 0.7 * Double(dictation.level)
                 state.time += TalkActivity.updateSeconds
+                // Long enough for the island to open and shrink again by itself.
+                state.step = state.time < 4 ? .starting : .listening
                 state.words = Self.ending(of: dictation.transcript)
                 send()
                 try? await Task.sleep(for: .seconds(TalkActivity.updateSeconds))

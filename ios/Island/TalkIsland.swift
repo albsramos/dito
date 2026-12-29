@@ -12,20 +12,14 @@ struct TalkIsland: Widget {
         } dynamicIsland: { context in
             let state = context.state
             return DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) { Clock(state: state).padding(.leading, 8) }
-                DynamicIslandExpandedRegion(.trailing) {
-                    Text(state.step.title)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(Theme.Notch.secondaryText)
-                        .padding(.trailing, 8)
-                }
+                DynamicIslandExpandedRegion(.trailing) { Status(state: state).padding(.trailing, 8) }
                 DynamicIslandExpandedRegion(.bottom) { Expanded(state: state) }
             } compactLeading: {
-                Orb(state: state, size: 25).padding(.leading, 2)
+                Loop(state: state, size: 25).padding(.leading, 2)
             } compactTrailing: {
-                Compact(state: state)
+                Status(state: state)
             } minimal: {
-                Orb(state: state, size: 22)
+                Loop(state: state, size: 22)
             }
             .keylineTint(Theme.Notch.ripple[0])
         }
@@ -44,8 +38,10 @@ private struct Expanded: View {
                 }
             } else {
                 Wave(state: state).frame(height: 44)
-                Words(state: state, lines: 2)
-                Buttons(state: state)
+                if state.step != .starting {
+                    Words(state: state, lines: 2)
+                    Buttons(state: state)
+                }
             }
         }
         .frame(maxWidth: .infinity)
@@ -60,7 +56,7 @@ private struct LockScreen: View {
     var body: some View {
         VStack(spacing: 12) {
             HStack {
-                Clock(state: state)
+                Status(state: state)
                 Spacer()
                 Text(state.step == .done ? "Tap to copy" : state.step.title)
                     .font(.system(size: 15, weight: .medium))
@@ -123,50 +119,44 @@ private struct Buttons: View {
     }
 }
 
-private struct Clock: View {
+/// Always on the right: three dots at first, then how long you've been talking.
+private struct Status: View {
     let state: TalkActivity.ContentState
 
     var body: some View {
-        if state.step == .listening {
+        switch state.step {
+        case .starting:
+            HStack(spacing: 4) {
+                ForEach(0..<3, id: \.self) { dot in
+                    let isLit = Int(state.time / TalkActivity.updateSeconds) % 3 == dot
+                    Circle().fill(Theme.Notch.text).frame(width: 5, height: 5).opacity(isLit ? 1 : 0.3)
+                }
+            }
+            .animation(.easeInOut(duration: TalkActivity.updateSeconds), value: state.time)
+            .accessibilityLabel("Listening")
+        case .listening:
             // iOS counts by itself, without updates from Dito.
-            Text(timerInterval: state.startedAt...state.startedAt.addingTimeInterval(8 * 3600), countsDown: false)
-                .font(.system(size: 14, weight: .medium).monospacedDigit())
-                .foregroundStyle(Theme.Notch.secondaryText)
-                .frame(width: 56, alignment: .leading)
-        } else {
-            Image(systemName: state.step.symbol)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Theme.Notch.secondaryText)
-        }
-    }
-}
-
-/// How long you've been talking, or what's happening instead.
-private struct Compact: View {
-    let state: TalkActivity.ContentState
-
-    var body: some View {
-        if state.step == .listening {
             Text(timerInterval: state.startedAt...state.startedAt.addingTimeInterval(8 * 3600), countsDown: false)
                 .font(.system(size: 14, weight: .semibold).monospacedDigit())
                 .foregroundStyle(Theme.Notch.text)
                 .multilineTextAlignment(.trailing)
                 // The timer would take all the room it can get.
                 .frame(width: 42)
-        } else {
+        default:
             Image(systemName: state.step.symbol)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Theme.Notch.text)
+                .accessibilityLabel(state.step.title)
         }
     }
 }
 
 extension TalkActivity.Step {
-    var isOpen: Bool { self == .listening || self == .paused || self == .finishing }
+    var isOpen: Bool { self == .starting || self == .listening || self == .paused || self == .finishing }
 
     var title: String {
         switch self {
-        case .listening: "Listening"
+        case .starting, .listening: "Listening"
         case .paused: "Paused"
         case .finishing: "Finishing"
         case .done: "Done"
@@ -176,7 +166,7 @@ extension TalkActivity.Step {
 
     var symbol: String {
         switch self {
-        case .listening: "waveform"
+        case .starting, .listening: "waveform"
         case .paused: "pause.fill"
         case .finishing: "ellipsis"
         case .done: "checkmark"
