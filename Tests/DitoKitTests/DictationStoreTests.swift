@@ -109,12 +109,12 @@ struct DictationStoreTests {
     @Test func theLastWordsArriveAfterPausing() async throws {
         let store = makeStore()
         await store.start()
-        try await Task.sleep(for: .milliseconds(100))
-        store.pause()
+        try await eventually { store.transcript == "hello there" }
+        await transcriber.set(.success("hello there again"))
         // Too short to be worth a pass while talking.
         recorder.recorded += [Float](repeating: 0.1, count: 100)
-        await transcriber.set(.success("hello there again"))
-        try await Task.sleep(for: .milliseconds(100))
+        store.pause()
+        try await eventually { store.transcript == "hello there again" }
         store.copy()
         #expect(inserter.copied == ["hello there again"])
         store.cancel()
@@ -146,10 +146,10 @@ struct DictationStoreTests {
         var phases: [DictationPhase] = []
         store.onPhaseChange = { phases.append($0) }
         await store.start()
-        try await Task.sleep(for: .milliseconds(100))
+        try await eventually { !store.transcript.isEmpty }
         store.pause()
         store.resume()
-        try await Task.sleep(for: .milliseconds(100))
+        try await eventually { phases.last == .idle }
         #expect(phases.contains(.failed(message: "Microphone lost. Saved to history")))
         #expect(history.items.map(\.text) == ["hello there"])
     }

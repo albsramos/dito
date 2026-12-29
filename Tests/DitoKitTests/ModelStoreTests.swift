@@ -48,11 +48,13 @@ struct ModelStoreTests {
     }
 
     @Test func showsWhenAModelIsBeingPrepared() async throws {
-        let manager = FakeModelManager(steps: [.downloading(1), .preparing], duration: .milliseconds(200))
+        let (gate, opener) = AsyncStream.makeStream(of: Void.self)
+        let manager = FakeModelManager(steps: [.downloading(1), .preparing], hold: { for await _ in gate {} })
         let store = ModelStore(manager: manager, defaults: temporaryDefaults())
         let download = Task { await store.download(.parakeetV2) }
-        try await Task.sleep(for: .milliseconds(80))
+        try await eventually { store.downloads[.parakeetV2] == .preparing }
         #expect(store.downloads[.parakeetV2] == .preparing)
+        opener.finish()
         await download.value
         #expect(store.isReady)
         #expect(store.downloads.isEmpty)
