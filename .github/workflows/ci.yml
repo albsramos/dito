@@ -22,6 +22,14 @@ jobs:
       - run: swift test
         env:
           DITO_SNAPSHOTS: ${{ github.workspace }}/dist/snapshots
+      - name: Print previews
+        run: |
+          cd dist/snapshots
+          for f in *.png; do
+            sips -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "PREVIEW ${f%.png} $(base64 -i "${f%.png}.jpg" | tr -d '\n')"
+            rm "${f%.png}.jpg"
+          done
       - run: ./scripts/bundle.sh
       - name: Zip the app
         run: ditto -c -k --keepParent dist/Dito.app dist/Dito.zip
