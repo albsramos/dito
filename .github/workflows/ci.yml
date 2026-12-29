@@ -54,7 +54,8 @@ jobs:
           codesign -d --entitlements - --xml dist/Dito.app 2>/dev/null | grep -q "device.audio-input"
       - name: Refuse a changed speech model
         run: |
-          printf x >> "$HOME/Library/Application Support/FluidAudio/Models/parakeet-redux-coreml/Decoder.mlmodelc/weights/weight.bin"
+          weights="$(ls -d "$HOME/Library/Application Support/FluidAudio/Models/"*redux*/Decoder.mlmodelc/weights/weight.bin)"
+          printf x >> "$weights"
           if dist/Dito.app/Contents/MacOS/Dito --transcribe /tmp/speech.aiff --model redux > /tmp/changed.txt; then exit 1; fi
           cat /tmp/changed.txt
           grep -q "DamagedModel" /tmp/changed.txt

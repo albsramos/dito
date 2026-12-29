@@ -12,7 +12,7 @@ struct PermissionRows: View {
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 4)
+                    .padding(.top, 8)
             }
         }
         .task {
@@ -45,6 +45,6 @@ struct PermissionRows: View {
                 .accessibilityLabel("Allow \(permission.title)")
             }
         }
-        .frame(minHeight: 52)
+        .frame(minHeight: 56)
     }
 }
