@@ -27,23 +27,23 @@ film() {
   /tmp/film-strip "/tmp/$1.mov" "/tmp/$1-film.jpg" "$3"
   echo "PREVIEW phone-film-$1 $(base64 -i "/tmp/$1-film.jpg" | tr -d '\n')"
 }
-talk() { open_scene talk; }
+buttons() { open_scene buttons; }
 other_app() { xcrun simctl launch "$phone" com.apple.Preferences >/dev/null; }
 
 for scene in welcome home settings; do
   open_scene "$scene"; sleep 5; picture "phone-$scene"
 done
-# Talk turning into Done, Cancel and Pause, a second after opening.
-film buttons 9 bottom talk
+# Talk turning into Done, Cancel and Pause, and back.
+film buttons 14 bottom buttons
 open_scene talk; sleep 7; picture phone-talk
 # Another app in front, so the Dynamic Island takes over.
 other_app; sleep 3; picture phone-island
 # The island opening by itself and the wave flying to its small place.
 open_scene island; sleep 4
 film island 12 top other_app
-# The same with a shorter pause before the wave takes off.
-SIMCTL_CHILD_DITO_QUIET=1.2 open_scene island; sleep 4
-film island-short 12 top other_app
+# The same in slow motion, because the simulator skips most of a fast flight.
+SIMCTL_CHILD_DITO_FLIGHT=3.5 open_scene island; sleep 4
+film island-slow 12 top other_app
 
 # What Dito and iOS said about the island.
 xcrun simctl spawn "$phone" log show --last 3m --style compact \

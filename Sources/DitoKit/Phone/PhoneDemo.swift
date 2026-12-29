@@ -1,7 +1,7 @@
 #if os(iOS) && DEBUG
 import Foundation
 
-/// `DITO_DEMO=welcome|home|settings|talk|island` opens the app with made-up words and no microphone. CI takes its pictures with it.
+/// `DITO_DEMO=welcome|home|settings|talk|island|buttons` opens the app with made-up words and no microphone. CI takes its pictures with it.
 extension PhoneApp {
     static var demo: PhoneApp? {
         guard let scene = ProcessInfo.processInfo.environment["DITO_DEMO"] else { return nil }
@@ -18,6 +18,17 @@ extension PhoneApp {
             Task {
                 try? await Task.sleep(for: .seconds(1))
                 await app.dictation.start()
+            }
+        }
+        if scene == "buttons" {
+            Task {
+                // Twice, because the first time everything still has to load.
+                for _ in 0..<2 {
+                    try? await Task.sleep(for: .seconds(2))
+                    await app.dictation.start()
+                    try? await Task.sleep(for: .seconds(3))
+                    app.dictation.cancel()
+                }
             }
         }
         return app

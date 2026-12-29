@@ -16,6 +16,7 @@ final class IslandController {
     /// No updates until then: one that arrives while the island opens by itself closes it again.
     private var quietUntil = Date.distantPast
     private var quietSeconds = 2.0
+    private var flightSeconds = 1.4
     private var wave: Task<Void, Never>?
     /// Updates go out one after the other, so an old one can't arrive last.
     private var updates: Task<Void, Never>?
@@ -102,12 +103,13 @@ final class IslandController {
 
     /// The wave flies to its small place while the island shrinks.
     private func moveWave() {
-        state.time += state.slideSeconds
-        if state.flight < 1 {
-            state.flight = min(1, state.flight + TalkActivity.flightUpdateSeconds / 1.4)
-        } else if state.time > 2.6 {
+        if state.flight < 1, !state.isSettled {
+            state.flight = min(1, state.flight + TalkActivity.flightUpdateSeconds / flightSeconds)
+        } else if quietUntil.timeIntervalSinceNow < -4 {
+            // Not before the island has closed, or the long wave would come back for a moment.
             state.isSettled = true
         }
+        state.time += state.slideSeconds
     }
 
     private func rest(_ step: TalkActivity.Step) {
@@ -192,7 +194,7 @@ final class IslandController {
         silence?.play()
         while UIApplication.shared.applicationState != .background { try? await Task.sleep(for: .seconds(0.2)) }
         try? await Task.sleep(for: .seconds(2))
-        quietSeconds = ProcessInfo.processInfo.environment["DITO_QUIET"].flatMap(Double.init) ?? quietSeconds
+        flightSeconds = ProcessInfo.processInfo.environment["DITO_FLIGHT"].flatMap(Double.init) ?? flightSeconds
         wave?.cancel()
         (state.time, state.flight, state.isSettled) = (0, 0, false)
         open(title: "Dito", body: "Listening")

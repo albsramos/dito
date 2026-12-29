@@ -27,6 +27,7 @@ struct SmallWave: View {
     let state: TalkActivity.ContentState
     let size: Double
 
+    private var isGlowing: Bool { state.isSettled || state.flight == 1 }
     /// Hidden only while the open island's wave is on its way here.
     private var hasLanded: Bool { !state.isFlying || state.flight > 0.7 }
 
@@ -40,7 +41,7 @@ struct SmallWave: View {
                     .rotationEffect(.degrees(state.time * 63))
             }
             // Only once the wave is in place.
-            .scaleEffect(state.isSettled ? 1 : 0)
+            .scaleEffect(isGlowing ? 1 : 0)
             // The three colours of the logo. Five would be a blur at this size.
             ForEach([0, 2, 4], id: \.self) { index in
                 let color = Theme.Notch.ripple[index]
@@ -60,7 +61,7 @@ struct SmallWave: View {
             .offset(x: hasLanded ? 0 : size, y: hasLanded ? 0 : -size * 0.4)
         }
         .animation(.spring(duration: 0.5, bounce: 0.2), value: hasLanded)
-        .animation(.easeOut(duration: 0.6), value: state.isSettled)
+        .animation(.easeOut(duration: 0.6), value: isGlowing)
         .frame(width: size, height: size)
         .opacity(state.level > 0 ? 1 : 0.5)
         .animation(.linear(duration: state.slideSeconds), value: state.time)

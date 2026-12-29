@@ -61,7 +61,12 @@ private struct FlightThread: Shape {
             // Almost flat over the top, where there is hardly any room.
             let room = 1 - 0.92 * Double.smooth((distance - route.turn) / 60)
             let swing = pow(sin(.pi * u), 2.2) * sin(u * (10 + index * 2.6) + time * (3.2 + index * 0.7) + index * 1.3)
-            let height = swing * max(0.08, level) * rect.height / 2 * room
+            // Lands as the small wave, which runs the other way because the thread arrives backwards.
+            let small = pow(sin(.pi * u), 1.4) * sin((1 - u) * (6.5 + index) + time * (3.2 + index * 0.7) + index * 1.3)
+            let landing = Double.smooth((distance - route.length + 43) / 32)
+            let loudness = max(0.08, level)
+            let height = swing * loudness * rect.height / 2 * room * (1 - landing)
+                - small * loudness * Route.landingWidth / 2 * landing
             let position = CGPoint(x: x - direction.dy * height, y: y + direction.dx * height)
             step == 0 ? path.move(to: position) : path.addLine(to: position)
         }
