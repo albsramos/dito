@@ -45,6 +45,8 @@ final class IslandController {
         wave?.cancel()
         for old in Activity<TalkActivity>.activities { Task { await old.end(nil, dismissalPolicy: .immediate) } }
         (state, pausedAt) = (TalkActivity.ContentState(), nil)
+        // Started in the open app, the island never opens by itself, so there's nothing to fly from.
+        state.isSettled = !isAway
         // Fails only if Live Activities are turned off. Dictating in the open app still works then.
         do {
             activity = try Activity.request(attributes: TalkActivity(), content: content)
@@ -116,9 +118,10 @@ final class IslandController {
     /// Opens the island by itself for a moment, so you see the wave and the words without touching it.
     /// Silent, because a sound would end up in the recording.
     private func open(title: LocalizedStringResource, body: LocalizedStringResource) {
-        let isAway = UIApplication.shared.applicationState != .active
         send(alert: isAway ? AlertConfiguration(title: title, body: body, sound: .named("Silence.wav")) : nil)
     }
+
+    private var isAway: Bool { UIApplication.shared.applicationState != .active }
 
     private func send(alert: AlertConfiguration? = nil) {
         let (previous, activity, content) = (updates, activity, content)
@@ -147,8 +150,11 @@ final class IslandController {
     #if DEBUG
     /// Opens the island once another app is in front, as the Action Button does. CI films it.
     func replayOpening() async {
+        // iOS gives no extra time to an app that's still starting.
+        try? await Task.sleep(for: .seconds(2))
         stayAwake()
-        try? await Task.sleep(for: .seconds(6))
+        try? await Task.sleep(for: .seconds(4))
+        Logger(subsystem: "com.albsramos.dito.phone", category: "island").error("Opening the island, away: \(self.isAway)")
         (state.time, state.flight, state.isSettled) = (0, 0, false)
         open(title: "Dito", body: "Listening")
     }

@@ -27,7 +27,8 @@ struct SmallWave: View {
     let state: TalkActivity.ContentState
     let size: Double
 
-    private var hasLanded: Bool { state.flight > 0.7 || state.isSettled }
+    /// Hidden only while the open island's wave is on its way here.
+    private var hasLanded: Bool { !state.isFlying || state.flight > 0.7 }
 
     var body: some View {
         ZStack {
