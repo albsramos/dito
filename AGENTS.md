@@ -16,6 +16,8 @@ Sources/DitoKit/Domain/    plain types, no frameworks
 Sources/DitoKit/Services/  mic, speech, typing, shortcuts, and the protocols the stores use (Ports.swift)
 Sources/DitoKit/Features/  one folder per feature: its store and its views
 Sources/DitoKit/Shared/    Theme (design tokens) and small controls
+Sources/DitoKit/Phone/     the iPhone app's screens and wiring
+ios/                       the iPhone app's Xcode project: App (Dynamic Island control), Island (what it draws), Shared
 docs/                      read on demand
 site/                      the web page: plain HTML, CSS and JavaScript, no build step
 scripts/draw-icon.py       draws the logo; Resources/AppIcon.icns is made from Resources/icon.svg
@@ -36,7 +38,9 @@ scripts/draw-banner.py     draws docs/banner.svg, the moving picture in the READ
 ## Read before you…
 
 - add a feature, store or service → `docs/architecture.md`
+- change the iPhone app or its Dynamic Island → `docs/iphone.md`
 
 ## Before committing
 
 `make check`. It needs a Mac with Xcode 26. Without one, push and read the CI result.
+The `iPhone` workflow builds the iPhone app and prints pictures and films of it (`scripts/iphone-pictures.sh`).
