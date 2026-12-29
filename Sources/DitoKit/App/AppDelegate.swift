@@ -1,0 +1,144 @@
+import AppKit
+import SwiftUI
+
+/// Wires everything together. Nothing else creates services or stores.
+@MainActor
+public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+    private let transcriber = FluidSpeechService()
+    private let inserter = TextInserter()
+    private let history = HistoryStore()
+    private let models = ModelStore(manager: FluidModelManager())
+    private let shortcuts = ShortcutStore()
+    private let mainState = MainViewState()
+    private lazy var dictation = DictationStore(
+        recorder: MicRecorder(), transcriber: transcriber, inserter: inserter, models: models, history: history)
+
+    private var notch: NotchWindow?
+    private var window: NSWindow?
+    private var statusItem: NSStatusItem?
+    private var talkKey: HotKey?
+    private var cancelKey: HotKey?
+
+    public func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.mainMenu = Self.makeMainMenu()
+        notch = NotchWindow(store: dictation)
+        dictation.onPhaseChange = { [weak self] in self?.phaseChanged(to: $0) }
+        dictation.onSetupNeeded = { [weak self] in self?.showWindow() }
+        shortcuts.unregister = { [weak self] in self?.releaseTalkKey() }
+        shortcuts.register = { [weak self] in self?.claimTalkKey($0) ?? false }
+        shortcuts.activate()
+        statusItem = makeStatusItem()
+        if let model = models.defaultModel {
+            // Loaded ahead of time, so the first dictation doesn't wait.
+            Task { try? await transcriber.prepare(model) }
+        } else {
+            showWindow()
+        }
+    }
+
+    public func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        showWindow()
+        return false
+    }
+
+    public func windowWillClose(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
+    }
+
+    private func phaseChanged(to phase: DictationPhase) {
+        notch?.update(for: phase)
+        // Esc belongs to other apps unless you're talking.
+        if phase.isRecording {
+            if cancelKey == nil { cancelKey = HotKey(.escape) { [weak self] in self?.dictation.cancel() } }
+        } else {
+            cancelKey?.unregister()
+            cancelKey = nil
+        }
+    }
+
+    private func claimTalkKey(_ shortcut: Shortcut) -> Bool {
+        releaseTalkKey()
+        talkKey = HotKey(shortcut) { [weak self] in self?.talk() }
+        return talkKey != nil
+    }
+
+    private func releaseTalkKey() {
+        talkKey?.unregister()
+        talkKey = nil
+    }
+
+    @objc private func talk() { Task { await dictation.toggle() } }
+
+    @objc private func showHistory() {
+        mainState.page = .history
+        showWindow()
+    }
+
+    @objc private func showSettings() {
+        mainState.page = .settings
+        showWindow()
+    }
+
+    private func showWindow() {
+        let window = window ?? makeWindow()
+        self.window = window
+        // In the Dock only while the window is open.
+        NSApp.setActivationPolicy(.regular)
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+    }
+
+    private func makeWindow() -> NSWindow {
+        let view = MainView(state: mainState, models: models, history: history, shortcuts: shortcuts) { [inserter] in inserter.copy($0) }
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 760, height: 560),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered,
+            defer: false)
+        window.title = "Dito"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.isReleasedWhenClosed = false
+        window.contentMinSize = NSSize(width: 640, height: 520)
+        window.contentView = NSHostingView(rootView: view)
+        window.delegate = self
+        window.center()
+        window.setFrameAutosaveName("Main")
+        return window
+    }
+
+    private func makeStatusItem() -> NSStatusItem {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.button?.image = NSImage(systemSymbolName: "waveform", accessibilityDescription: "Dito")
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Start or finish talking", action: #selector(talk), keyEquivalent: "")
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "History", action: #selector(showHistory), keyEquivalent: "")
+        menu.addItem(withTitle: "Settings", action: #selector(showSettings), keyEquivalent: ",")
+        menu.items.forEach { $0.target = self }
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Quit Dito", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+        item.menu = menu
+        return item
+    }
+
+    /// Without these, ⌘C, ⌘V and ⌘W do nothing in the window.
+    private static func makeMainMenu() -> NSMenu {
+        let app = NSMenu()
+        app.addItem(withTitle: "Quit Dito", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll), keyEquivalent: "a")
+        let window = NSMenu(title: "Window")
+        window.addItem(withTitle: "Close", action: #selector(NSWindow.performClose), keyEquivalent: "w")
+        let main = NSMenu()
+        for submenu in [app, edit, window] {
+            let item = NSMenuItem()
+            item.submenu = submenu
+            main.addItem(item)
+        }
+        return main
+    }
+}

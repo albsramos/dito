@@ -1,0 +1,41 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: .build
+          key: build-${{ runner.os }}-${{ hashFiles('Package.swift') }}-${{ github.sha }}
+          restore-keys: build-${{ runner.os }}-${{ hashFiles('Package.swift') }}-
+      - run: ./scripts/check-architecture.sh
+      - run: swift test
+        env:
+          DITO_SNAPSHOTS: ${{ github.workspace }}/dist/snapshots
+      - run: ./scripts/bundle.sh
+      - name: Zip the app
+        run: ditto -c -k --keepParent dist/Dito.app dist/Dito.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: snapshots
+          path: dist/snapshots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dito
+          path: dist/Dito.zip
+      - name: Transcribe real speech
+        run: |
+          say -o /tmp/speech.aiff "The quick brown fox jumps over the lazy dog."
+          dist/Dito.app/Contents/MacOS/Dito --transcribe /tmp/speech.aiff --model redux | tee /tmp/text.txt
+          grep -qi "quick brown fox" /tmp/text.txt

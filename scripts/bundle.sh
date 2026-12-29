@@ -1,0 +1,18 @@
+#!/bin/bash
+# Builds dist/Dito.app.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+swift build -c release --arch arm64 --product Dito
+products="$(swift build -c release --arch arm64 --show-bin-path)"
+app=dist/Dito.app
+rm -rf "$app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp "$products/Dito" "$app/Contents/MacOS/"
+cp Resources/Info.plist "$app/Contents/"
+for bundle in "$products"/*.bundle; do
+  if [ -e "$bundle" ]; then cp -R "$bundle" "$app/Contents/Resources/"; fi
+done
+# Signed for this Mac only. Sharing it properly needs an Apple Developer certificate.
+codesign --force --sign "${SIGNING_IDENTITY:--}" "$app"
+codesign --verify --strict "$app"
+echo "Built $app"

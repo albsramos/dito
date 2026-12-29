@@ -1,0 +1,37 @@
+# Dito
+
+Dictation for macOS that lives in the notch. Speech is transcribed on the Mac and never leaves it.
+
+## Stack
+
+Swift 6.2 toolchain, SwiftUI for views, AppKit for windows, Swift Package Manager, Swift Testing.
+FluidAudio runs the speech models and is the only dependency.
+
+## Layout
+
+```
+Sources/Dito/              main.swift only
+Sources/DitoKit/App/       wiring, the main window, the menu bar
+Sources/DitoKit/Domain/    plain types, no frameworks
+Sources/DitoKit/Services/  mic, speech, typing, shortcuts, and the protocols the stores use (Ports.swift)
+Sources/DitoKit/Features/  one folder per feature: its store and its views
+Sources/DitoKit/Shared/    Theme (design tokens) and small controls
+docs/                      read on demand
+```
+
+## Always
+
+1. Dependencies point inward: `views → stores → services → domain`.
+2. Nothing goes online except downloading a model the user asked for. No analytics, no update checks.
+3. Audio stays in memory. Never write it to disk.
+4. Boolean properties start with `is`, `are` or `has`.
+5. Files stay under 250 lines, subviews are flat and private.
+6. Colours come from `Theme`. The accent is for primary buttons only.
+
+## Read before you…
+
+- add a feature, store or service → `docs/architecture.md`
+
+## Before committing
+
+`make check`. It needs a Mac with Xcode 26. Without one, push and read the CI result.

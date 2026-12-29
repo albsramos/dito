@@ -1,0 +1,82 @@
+import Foundation
+import Observation
+
+/// Your language, which speech models are on this Mac, and which one is the default.
+@MainActor
+@Observable
+public final class ModelStore {
+    public private(set) var language: SpokenLanguage
+    public private(set) var defaultModel: SpeechModel?
+    public private(set) var installed: Set<SpeechModel> = []
+    /// Download progress from 0 to 1.
+    public private(set) var downloads: [SpeechModel: Double] = [:]
+    public private(set) var errorMessage: String?
+
+    @ObservationIgnored private let manager: any SpeechModelManaging
+    @ObservationIgnored private let defaults: UserDefaults
+
+    public init(manager: any SpeechModelManaging, defaults: UserDefaults = .standard) {
+        self.manager = manager
+        self.defaults = defaults
+        language = defaults.string(forKey: "language").flatMap(SpokenLanguage.init) ?? .english
+        installed = Set(SpeechModel.allCases.filter(manager.isInstalled))
+        defaultModel = defaults.string(forKey: "defaultModel").flatMap(SpeechModel.init)
+        if defaultModel.map(installed.contains) != true { defaultModel = firstUsable }
+    }
+
+    public var available: [SpeechModel] { SpeechModel.allCases.filter(manager.isSupported) }
+    public var suggested: SpeechModel { .suggested(for: language) }
+    public var isReady: Bool { defaultModel != nil }
+
+    /// Set when the default model doesn't know your language.
+    public var mismatch: String? {
+        guard let defaultModel, !defaultModel.understands(language) else { return nil }
+        let action = installed.contains(suggested) ? "Make \(suggested.title) the default" : "Download \(suggested.title)"
+        return "\(defaultModel.title) doesn't understand \(language.title). \(action) to dictate in \(language.title)."
+    }
+
+    public func choose(_ language: SpokenLanguage) {
+        self.language = language
+        defaults.set(language.rawValue, forKey: "language")
+    }
+
+    public func makeDefault(_ model: SpeechModel) {
+        guard installed.contains(model) else { return }
+        defaultModel = model
+        defaults.set(model.rawValue, forKey: "defaultModel")
+    }
+
+    public func download(_ model: SpeechModel) async {
+        guard downloads[model] == nil, !installed.contains(model) else { return }
+        errorMessage = nil
+        downloads[model] = 0
+        do {
+            try await manager.download(model) { fraction in
+                Task { @MainActor [weak self] in
+                    guard let self, let current = self.downloads[model] else { return }
+                    self.downloads[model] = max(current, fraction)
+                }
+            }
+            installed.insert(model)
+            if defaultModel == nil { makeDefault(model) }
+        } catch {
+            errorMessage = "Couldn't download \(model.title). \(error.localizedDescription)"
+        }
+        downloads[model] = nil
+    }
+
+    public func remove(_ model: SpeechModel) {
+        guard model != defaultModel else { return }
+        do {
+            try manager.remove(model)
+            installed.remove(model)
+        } catch {
+            errorMessage = "Couldn't remove \(model.title). \(error.localizedDescription)"
+        }
+    }
+
+    private var firstUsable: SpeechModel? {
+        SpeechModel.allCases.first { installed.contains($0) && $0.understands(language) }
+            ?? SpeechModel.allCases.first(where: installed.contains)
+    }
+}

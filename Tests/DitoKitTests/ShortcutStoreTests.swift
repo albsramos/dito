@@ -1,0 +1,49 @@
+import Testing
+@testable import DitoKit
+
+@MainActor
+struct ShortcutStoreTests {
+    private let controlD = Shortcut(keyCode: 2, keyName: "D", modifiers: [.control, .shift])
+
+    @Test func startsWithOptionSpace() {
+        #expect(ShortcutStore(defaults: temporaryDefaults()).shortcut.title == "Option + Space")
+    }
+
+    @Test func remembersANewShortcut() {
+        let defaults = temporaryDefaults()
+        let store = ShortcutStore(defaults: defaults)
+        store.register = { _ in true }
+        store.beginRecording()
+        store.record(controlD)
+        #expect(!store.isRecording)
+        #expect(ShortcutStore(defaults: defaults).shortcut.title == "Control + Shift + D")
+    }
+
+    @Test func refusesKeysYouNeedForTyping() {
+        let store = ShortcutStore(defaults: temporaryDefaults())
+        store.beginRecording()
+        store.record(Shortcut(keyCode: 2, keyName: "D", modifiers: .shift))
+        #expect(store.isRecording)
+        #expect(store.problem != nil)
+        #expect(store.shortcut == .optionSpace)
+    }
+
+    @Test func keepsTheOldShortcutIfTheNewOneIsTaken() {
+        let store = ShortcutStore(defaults: temporaryDefaults())
+        var registered: [Shortcut] = []
+        store.register = { shortcut in
+            registered.append(shortcut)
+            return shortcut == .optionSpace
+        }
+        store.beginRecording()
+        store.record(controlD)
+        #expect(store.shortcut == .optionSpace)
+        #expect(registered == [controlD, .optionSpace])
+        #expect(store.problem?.contains("Control + Shift + D") == true)
+    }
+
+    @Test func functionKeysWorkAlone() {
+        #expect(Shortcut(keyCode: 96, keyName: "F5", modifiers: []).isUsable)
+        #expect(!Shortcut(keyCode: 3, keyName: "F", modifiers: []).isUsable)
+    }
+}
