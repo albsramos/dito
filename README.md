@@ -8,6 +8,8 @@ Talk, and it's typed. Dito is a dictation app for macOS that lives in the notch 
 - Everything you say is kept in a searchable history on your Mac.
 - Speech is transcribed on your Mac. Dito only goes online to download a speech model.
 
+[See how it works](https://albsramos.github.io/dito/) or [download it](https://github.com/albsramos/dito/releases/latest).
+
 Needs a Mac with an Apple chip and macOS 14 or later.
 
 ## Build
