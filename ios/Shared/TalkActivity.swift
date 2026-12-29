@@ -5,24 +5,17 @@ import Foundation
 struct TalkActivity: ActivityAttributes {
     enum Step: String, Codable, Hashable { case listening, paused, finishing, done, failed }
 
-    /// How the wave gets from the open island to its place beside the camera, one update at a time.
-    enum Entrance: Int, Codable, Hashable {
-        /// The long wave, on its own.
-        case wide
-        /// The camera pulls it in.
-        case swallowed
-        /// It comes out on the left.
-        case landed
-        /// The glow appears behind it, and the open island shows words and buttons.
-        case settled
-    }
-
     /// How often the island gets a new wave.
     static let updateSeconds = 0.5
+    /// More often while the wave flies, because it moves so far.
+    static let flightUpdateSeconds = 0.1
 
     struct ContentState: Codable, Hashable {
         var step = Step.listening
-        var entrance = Entrance.wide
+        /// How far the wave has got on its way from the open island to the small one, from 0 to 1.
+        var flight = 0.0
+        /// The wave is in place: the glow appears behind it, and the open island shows words and buttons.
+        var isSettled = false
         /// The newest words, or what went wrong.
         var words = ""
         /// How loud you are, from 0 to 1. Zero while the mic is off.
@@ -31,5 +24,9 @@ struct TalkActivity: ActivityAttributes {
         var time = 0.0
         /// When the clock would have started if there had been no pauses.
         var startedAt = Date()
+
+        var isFlying: Bool { flight > 0 && !isSettled }
+        /// How long until the next update, so one slides into the next.
+        var slideSeconds: Double { isFlying && flight < 1 ? TalkActivity.flightUpdateSeconds : TalkActivity.updateSeconds }
     }
 }

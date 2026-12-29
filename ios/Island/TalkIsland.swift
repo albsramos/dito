@@ -37,8 +37,12 @@ private struct Expanded: View {
                     Text("Tap to copy").font(.system(size: 14)).foregroundStyle(Theme.Notch.secondaryText)
                 }
             } else {
-                Wave(state: state).frame(height: 44)
-                if state.entrance == .settled {
+                Group {
+                    if state.isFlying { Flight(state: state) } else { Wave(state: state) }
+                }
+                .transition(.identity)
+                .frame(height: 44)
+                if state.isSettled {
                     Words(state: state, lines: 2)
                     Buttons(state: state)
                 }

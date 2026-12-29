@@ -1,7 +1,7 @@
 #if os(iOS) && DEBUG
 import Foundation
 
-/// `DITO_DEMO=welcome|home|settings|talk` opens the app with made-up words and no microphone. CI takes its pictures with it.
+/// `DITO_DEMO=welcome|home|settings|talk|island` opens the app with made-up words and no microphone. CI takes its pictures with it.
 extension PhoneApp {
     static var demo: PhoneApp? {
         guard let scene = ProcessInfo.processInfo.environment["DITO_DEMO"] else { return nil }
@@ -14,7 +14,7 @@ extension PhoneApp {
             recorder: DemoRecorder(), transcriber: DemoTranscriber(), manager: DemoModels(isInstalled: scene != "welcome"),
             history: history, defaults: defaults)
         app.isSettingsOpen = scene == "settings"
-        if scene == "talk" {
+        if ["talk", "island"].contains(scene) {
             Task {
                 try? await Task.sleep(for: .seconds(1))
                 await app.dictation.start()

@@ -20,3 +20,12 @@ done
 open_scene talk; sleep 7; picture phone-talk
 # Another app in front, so the Dynamic Island takes over.
 xcrun simctl launch "$phone" com.apple.Preferences >/dev/null; sleep 3; picture phone-island
+
+# The island opening by itself and the wave flying to its small place.
+open_scene island; sleep 3
+xcrun simctl launch "$phone" com.apple.Preferences >/dev/null
+xcrun simctl io "$phone" recordVideo --codec h264 --force /tmp/island.mov >/dev/null 2>&1 &
+film=$!
+sleep 12; kill -INT "$film"; wait "$film" || true
+swift "$(dirname "$0")/film-strip.swift" /tmp/island.mov /tmp/film.jpg
+echo "PREVIEW phone-film $(base64 -i /tmp/film.jpg | tr -d '\n')"

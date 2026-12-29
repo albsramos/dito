@@ -5,9 +5,6 @@ import SwiftUI
 struct Wave: View {
     let state: TalkActivity.ContentState
 
-    private static let camera = UnitPoint(x: 0.5, y: -0.4)
-    private var isSwallowed: Bool { state.entrance == .swallowed }
-
     var body: some View {
         ZStack {
             ForEach(Array(Theme.Notch.ripple.enumerated()), id: \.offset) { index, color in
@@ -20,11 +17,7 @@ struct Wave: View {
             .blendMode(.plusLighter)
         }
         .opacity(state.level > 0 ? 1 : 0.35)
-        // Spirals up into the camera, which is just above.
-        .scaleEffect(isSwallowed ? 0.02 : 1, anchor: Self.camera)
-        .rotationEffect(.degrees(isSwallowed ? 150 : 0), anchor: Self.camera)
-        .animation(.easeIn(duration: 0.45), value: state.entrance)
-        .animation(.linear(duration: TalkActivity.updateSeconds), value: state.time)
+        .animation(.linear(duration: state.slideSeconds), value: state.time)
         .accessibilityHidden(true)
     }
 }
@@ -34,7 +27,7 @@ struct SmallWave: View {
     let state: TalkActivity.ContentState
     let size: Double
 
-    private var hasLanded: Bool { state.entrance.rawValue >= TalkActivity.Entrance.landed.rawValue }
+    private var hasLanded: Bool { state.flight > 0.7 || state.isSettled }
 
     var body: some View {
         ZStack {
@@ -46,7 +39,7 @@ struct SmallWave: View {
                     .rotationEffect(.degrees(state.time * 63))
             }
             // Only once the wave is in place.
-            .scaleEffect(state.entrance == .settled ? 1 : 0)
+            .scaleEffect(state.isSettled ? 1 : 0)
             // The three colours of the logo. Five would be a blur at this size.
             ForEach([0, 2, 4], id: \.self) { index in
                 let color = Theme.Notch.ripple[index]
@@ -61,14 +54,15 @@ struct SmallWave: View {
                         lineWidth: 1.5)
                     .blendMode(.plusLighter)
             }
-            // Comes out from behind the camera, on the right.
+            // Comes down from the top edge, on the right.
             .scaleEffect(hasLanded ? 1 : 0.05)
-            .offset(x: hasLanded ? 0 : size)
+            .offset(x: hasLanded ? 0 : size, y: hasLanded ? 0 : -size * 0.4)
         }
-        .animation(.spring(duration: 0.5, bounce: 0.35), value: state.entrance)
+        .animation(.spring(duration: 0.5, bounce: 0.2), value: hasLanded)
+        .animation(.easeOut(duration: 0.6), value: state.isSettled)
         .frame(width: size, height: size)
         .opacity(state.level > 0 ? 1 : 0.5)
-        .animation(.linear(duration: TalkActivity.updateSeconds), value: state.time)
+        .animation(.linear(duration: state.slideSeconds), value: state.time)
         .accessibilityHidden(true)
     }
 

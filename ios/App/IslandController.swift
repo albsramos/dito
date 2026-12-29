@@ -54,20 +54,29 @@ final class IslandController {
         wave = Task { [weak self] in
             while !Task.isCancelled, let self {
                 state.level = 0.3 + 0.7 * Double(dictation.level)
-                state.time += TalkActivity.updateSeconds
                 state.step = .listening
-                state.entrance = Self.entrance(after: state.time)
+                moveWave()
                 state.words = Self.ending(of: dictation.transcript)
                 send()
-                try? await Task.sleep(for: .seconds(TalkActivity.updateSeconds))
+                try? await Task.sleep(for: .seconds(state.slideSeconds))
             }
+        }
+    }
+
+    /// Leaves iOS time to open the island. Then the wave flies to its small place while the island shrinks.
+    private func moveWave() {
+        state.time += state.slideSeconds
+        if state.time > 5.5 {
+            state.isSettled = true
+        } else if state.time > 3 {
+            state.flight = min(1, state.flight + TalkActivity.flightUpdateSeconds / 1.4)
         }
     }
 
     private func rest(_ step: TalkActivity.Step) {
         wave?.cancel()
         state.step = step
-        state.entrance = .settled
+        state.isSettled = true
         state.words = Self.ending(of: dictation.transcript)
         state.level = 0
         send()
@@ -129,15 +138,15 @@ final class IslandController {
         backgroundTask = .invalid
     }
 
-    /// Leaves iOS time to open the island and shrink it again by itself.
-    private static func entrance(after seconds: Double) -> TalkActivity.Entrance {
-        switch seconds {
-        case ..<3: .wide
-        case ..<3.5: .swallowed
-        case ..<4.5: .landed
-        default: .settled
-        }
+    #if DEBUG
+    /// Opens the island once another app is in front, as the Action Button does. CI films it.
+    func replayOpening() async {
+        stayAwake()
+        try? await Task.sleep(for: .seconds(6))
+        (state.time, state.flight, state.isSettled) = (0, 0, false)
+        open(title: "Dito", body: "Listening")
     }
+    #endif
 
     /// iOS allows 4 KB per update, and only the newest words fit in the island anyway.
     static func ending(of text: String) -> String {

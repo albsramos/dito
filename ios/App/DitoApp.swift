@@ -12,6 +12,9 @@ struct DitoApp: App {
         let island = IslandController(dictation: app.dictation)
         self.island = island
         app.onPhaseChange = { island.phaseChanged(to: $0) }
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["DITO_DEMO"] == "island" { Task { await island.replayOpening() } }
+        #endif
         TalkActions.toggle = {
             guard app.isReady || app.dictation.phase.isActive else { throw NotReady() }
             await app.dictation.toggle()
