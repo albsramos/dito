@@ -1,3 +1,4 @@
+#if os(macOS)
 import Foundation
 
 /// Deletes what Dito leaves on this Mac, then the app itself.
@@ -24,3 +25,4 @@ public struct AppRemover: AppRemoving {
         return (try? FileManager.default.trashItem(at: app, resultingItemURL: nil)) != nil
     }
 }
+#endif

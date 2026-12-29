@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import SwiftUI
 
@@ -187,3 +188,4 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         return main
     }
 }
+#endif

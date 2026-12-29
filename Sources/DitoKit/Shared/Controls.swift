@@ -7,12 +7,19 @@ struct IconButton: View {
     let action: () -> Void
     @State private var isHovered = false
 
+    #if os(macOS)
+    private static let size = 32.0
+    #else
+    /// Fingers need more room than a pointer.
+    private static let size = 42.0
+    #endif
+
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.system(size: 13))
                 .foregroundStyle(isHovered ? Theme.text : Theme.secondaryText)
-                .frame(width: 32, height: 32)
+                .frame(width: Self.size, height: Self.size)
                 .background(isHovered ? Theme.hover : .clear, in: .rect(cornerRadius: 8))
                 .contentShape(.rect)
         }
@@ -103,5 +110,21 @@ struct LanguagePicker: View {
 
     var body: some View {
         Dropdown(name: "Language", options: SpokenLanguage.allCases, selection: selection, title: \.title, onSelect: onSelect)
+    }
+}
+
+/// A short message in a grey box.
+struct Notice: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 13))
+            .foregroundStyle(Theme.text)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(Theme.hover, in: .rect(cornerRadius: 8))
     }
 }

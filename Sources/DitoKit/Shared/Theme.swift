@@ -22,10 +22,14 @@ enum Theme {
     }
 
     private static func dynamic(light: UInt32, dark: UInt32) -> Color {
+        #if os(macOS)
         Color(nsColor: NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
             return NSColor(Color(hex: isDark ? dark : light))
         })
+        #else
+        Color(uiColor: UIColor { UIColor(Color(hex: $0.userInterfaceStyle == .dark ? dark : light)) })
+        #endif
     }
 }
 

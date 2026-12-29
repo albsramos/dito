@@ -1,3 +1,4 @@
+#if os(macOS)
 import Observation
 import SwiftUI
 
@@ -57,7 +58,7 @@ struct MainView: View {
 
     @ViewBuilder private var page: some View {
         switch state.page {
-        case .history: HistoryView(store: history, shortcut: shortcuts.shortcut, onCopy: onCopy)
+        case .history: HistoryView(store: history, startHint: "Press \(shortcuts.shortcut.keys.joined(separator: " ")) and talk.", onCopy: onCopy)
         case .settings:
             SettingsView(
                 store: models, shortcuts: shortcuts, updates: updates, history: history, uninstall: uninstall,
@@ -119,3 +120,4 @@ private struct SidebarButton: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
+#endif

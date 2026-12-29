@@ -2,7 +2,8 @@ import SwiftUI
 
 struct HistoryView: View {
     let store: HistoryStore
-    let shortcut: Shortcut
+    /// How to start talking, such as "Press ⌥ Space and talk."
+    let startHint: String
     let onCopy: (String) -> Void
     @State private var query = ""
     @State private var isAskingToDelete = false
@@ -45,14 +46,14 @@ struct HistoryView: View {
             Button("Delete all", role: .destructive, action: removeAll)
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Every note is deleted from this Mac, including pinned ones. This can't be undone.")
+            Text("Every note is deleted from this \(Device.name), including pinned ones. This can't be undone.")
         }
     }
 
     private var emptyMessage: String {
         if !query.isEmpty { return "Nothing matches that search." }
         return store.isKept
-            ? "Nothing here yet. Press \(shortcut.keys.joined(separator: " ")) and talk."
+            ? "Nothing here yet. \(startHint)"
             : "History is off. You can turn it on in Settings."
     }
 

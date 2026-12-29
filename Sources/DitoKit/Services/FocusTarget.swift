@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import ApplicationServices
 
@@ -72,3 +73,4 @@ struct FocusTarget {
         return (value as! AXUIElement)
     }
 }
+#endif

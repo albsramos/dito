@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import ApplicationServices
 
@@ -62,3 +63,4 @@ public final class TextInserter: TextInserting {
         }
     }
 }
+#endif

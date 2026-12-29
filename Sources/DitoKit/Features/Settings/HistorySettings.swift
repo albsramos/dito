@@ -27,7 +27,7 @@ struct HistorySettings: View {
                 .frame(height: 40)
             }
             Text(store.isKept
-                ? "Saved only on this Mac. Pinned notes are never deleted automatically."
+                ? "Saved only on this \(Device.name). Pinned notes are never deleted automatically."
                 : "New dictations aren't saved. Notes you already have stay until you delete them.")
                 .foregroundStyle(Theme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)

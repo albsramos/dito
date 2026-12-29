@@ -38,6 +38,10 @@ public final class MicRecorder: AudioRecording, @unchecked Sendable {
     }
 
     private func listen() throws {
+        #if os(iOS)
+        try AVAudioSession.sharedInstance().setCategory(.record)
+        try AVAudioSession.sharedInstance().setActive(true)
+        #endif
         // A new engine each time picks up whichever mic is selected now.
         let engine = AVAudioEngine()
         let input = engine.inputNode
@@ -59,7 +63,16 @@ public final class MicRecorder: AudioRecording, @unchecked Sendable {
     public func samples() -> [Float] { lock.withLock { recorded } }
 
     public func stop() -> [Float] {
+        #if os(iOS)
+        let isOpen = engine != nil || !samples().isEmpty
+        #endif
         pause()
+        #if os(iOS)
+        // Lets music and podcasts carry on.
+        if isOpen {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
+        #endif
         return lock.withLock {
             defer { recorded = [] }
             return recorded

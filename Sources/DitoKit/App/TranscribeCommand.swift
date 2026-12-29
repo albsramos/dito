@@ -1,3 +1,4 @@
+#if os(macOS)
 import Foundation
 
 /// `Dito --transcribe file.wav [--model redux]`: the real speech path without the interface. CI uses it.
@@ -28,3 +29,4 @@ public enum TranscribeCommand {
         }
     }
 }
+#endif

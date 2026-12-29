@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 
 /// Notices clicks anywhere outside one window, in Dito or in any other app.
@@ -24,3 +25,4 @@ final class ClickAwayMonitor {
         monitors = []
     }
 }
+#endif

@@ -154,7 +154,7 @@ public final class DictationStore {
         if isCopied, phase == .idle { await show(.finished(message: Self.copied), in: session) }
     }
 
-    private static let copied = "Copied. Press ⌘V to paste"
+    private static let copied = Device.copiedMessage
 
     /// True if the words are on the clipboard.
     private func close() async -> Bool {

@@ -14,7 +14,7 @@ struct WelcomeView: View {
                 .font(.system(size: 26, weight: .semibold))
                 .foregroundStyle(Theme.text)
                 .accessibilityAddTraits(.isHeader)
-            Text("Everything runs on this Mac. You can change this later in Settings.")
+            Text("Everything runs on this \(Device.name). You can change this later in Settings.")
                 .font(.system(size: 15))
                 .foregroundStyle(Theme.secondaryText)
                 .padding(.top, 8)
@@ -47,7 +47,7 @@ struct WelcomeView: View {
         .animation(.smooth(duration: 0.35), value: download != nil)
         .disabled(download != nil)
         .padding(32)
-        .frame(width: 560)
+        .frame(maxWidth: 560)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -65,7 +65,7 @@ private struct DownloadStatus: View {
     var body: some View {
         VStack(spacing: 8) {
             ThinProgressBar(fraction: download.fraction, isBusy: download == .preparing)
-            Text(download == .preparing ? "Setting it up for this Mac. This takes a few seconds." : size)
+            Text(download == .preparing ? "Setting it up for this \(Device.name). This takes a few seconds." : size)
                 .font(.system(size: 13))
                 .foregroundStyle(Theme.secondaryText)
         }

@@ -1,3 +1,4 @@
+#if os(macOS)
 import Carbon.HIToolbox
 
 /// A shortcut that works in every app. Needs no special permission.
@@ -59,3 +60,4 @@ private extension Shortcut.Modifiers {
         return UInt32(flags)
     }
 }
+#endif

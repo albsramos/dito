@@ -3,7 +3,12 @@ import PackageDescription
 
 let package = Package(
     name: "Dito",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v14), .iOS(.v18)],
+    products: [
+        .executable(name: "Dito", targets: ["Dito"]),
+        // The iPhone app in ios/ uses this.
+        .library(name: "DitoKit", targets: ["DitoKit"]),
+    ],
     dependencies: [
         // Speech recognition only: no text-to-speech, no speaker detection.
         // The exact commit of version 0.18.8. A version tag can be moved to other code; a commit can't.

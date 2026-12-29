@@ -1,0 +1,310 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+		D17000000000000000000014 /* DitoKit */ = {isa = PBXBuildFile; productRef = D17000000000000000000015 /* DitoKit */; };
+		D17000000000000000000016 /* DitoIsland.appex */ = {isa = PBXBuildFile; fileRef = D17000000000000000000007 /* DitoIsland.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		D17000000000000000000017 /* Theme.swift */ = {isa = PBXBuildFile; fileRef = D1700000000000000000000B /* Theme.swift */; };
+		D17000000000000000000006 /* Dito.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Dito.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D17000000000000000000007 /* DitoIsland.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DitoIsland.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		D1700000000000000000000B /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Theme.swift; path = ../Sources/DitoKit/Shared/Theme.swift; sourceTree = "<group>"; };
+		D17000000000000000000008 /* App */ = {isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>"; };
+		D17000000000000000000009 /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };
+		D1700000000000000000000A /* Island */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Island; sourceTree = "<group>"; };
+		D17000000000000000000004 = {
+			isa = PBXGroup;
+			children = (
+				D17000000000000000000008 /* App */,
+				D17000000000000000000009 /* Shared */,
+				D1700000000000000000000A /* Island */,
+				D1700000000000000000000B /* Theme.swift */,
+				D17000000000000000000005 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D17000000000000000000005 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D17000000000000000000006 /* Dito.app */,
+				D17000000000000000000007 /* DitoIsland.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D1700000000000000000001E = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D1700000000000000000001F = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D17000000000000000000014,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D17000000000000000000020 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D17000000000000000000022 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D17000000000000000000017,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D17000000000000000000023 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D17000000000000000000024 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D17000000000000000000021 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				D17000000000000000000016 /* DitoIsland.appex */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D17000000000000000000028 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D17000000000000000000001;
+			proxyType = 1;
+			remoteGlobalIDString = D17000000000000000000003;
+			remoteInfo = DitoIsland;
+		};
+		D17000000000000000000029 = {
+			isa = PBXTargetDependency;
+			target = D17000000000000000000003;
+			targetProxy = D17000000000000000000028;
+		};
+		D17000000000000000000002 /* DitoPhone */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D17000000000000000000032;
+			buildPhases = (
+				D1700000000000000000001E,
+				D1700000000000000000001F,
+				D17000000000000000000020,
+				D17000000000000000000021,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D17000000000000000000029,
+			);
+			fileSystemSynchronizedGroups = (
+				D17000000000000000000008,
+				D17000000000000000000009,
+			);
+			name = DitoPhone;
+			packageProductDependencies = (
+				D17000000000000000000015,
+			);
+			productName = DitoPhone;
+			productReference = D17000000000000000000006;
+			productType = "com.apple.product-type.application";
+		};
+		D17000000000000000000003 /* DitoIsland */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D17000000000000000000033;
+			buildPhases = (
+				D17000000000000000000022,
+				D17000000000000000000023,
+				D17000000000000000000024,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				D1700000000000000000000A,
+				D17000000000000000000009,
+			);
+			name = DitoIsland;
+			productName = DitoIsland;
+			productReference = D17000000000000000000007;
+			productType = "com.apple.product-type.app-extension";
+		};
+		D17000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2600;
+			};
+			buildConfigurationList = D17000000000000000000034;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = D17000000000000000000004;
+			packageReferences = (
+				D17000000000000000000018,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = D17000000000000000000005;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				D17000000000000000000002,
+				D17000000000000000000003,
+			);
+		};
+		D17000000000000000000018 /* XCLocalSwiftPackageReference ".." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ..;
+		};
+		D17000000000000000000015 /* DitoKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D17000000000000000000018;
+			productName = DitoKit;
+		};
+		D1700000000000000000003C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = Config/App.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.albsramos.dito.phone;
+				PRODUCT_MODULE_NAME = DitoPhone;
+				PRODUCT_NAME = Dito;
+			};
+			name = Debug;
+		};
+		D1700000000000000000003D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = Config/App.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.albsramos.dito.phone;
+				PRODUCT_MODULE_NAME = DitoPhone;
+				PRODUCT_NAME = Dito;
+			};
+			name = Release;
+		};
+		D1700000000000000000003E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = Config/Island.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.albsramos.dito.phone.island;
+				PRODUCT_NAME = DitoIsland;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		D1700000000000000000003F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = Config/Island.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.albsramos.dito.phone.island;
+				PRODUCT_NAME = DitoIsland;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		D17000000000000000000040 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 0.1.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		D17000000000000000000041 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 0.1.0;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		D17000000000000000000032 /* DitoPhone */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D1700000000000000000003C /* Debug */,
+				D1700000000000000000003D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D17000000000000000000033 /* DitoIsland */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D1700000000000000000003E /* Debug */,
+				D1700000000000000000003F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D17000000000000000000034 /* Project */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D17000000000000000000040 /* Debug */,
+				D17000000000000000000041 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+	};
+	rootObject = D17000000000000000000001 /* Project object */;
+}
