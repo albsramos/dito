@@ -160,9 +160,13 @@ final class IslandController {
         while UIApplication.shared.applicationState != .background { try? await Task.sleep(for: .seconds(0.2)) }
         try? await Task.sleep(for: .seconds(2))
         (state.time, state.flight, state.isSettled) = (0, 0, false)
-        open(title: "Dito", body: "Listening")
+        // Two guesses at why the island stays small: too many updates, or a silent sound.
+        let isQuiet = ProcessInfo.processInfo.environment["DITO_QUIET"] != nil
+        if isQuiet { wave?.cancel() }
+        send(alert: AlertConfiguration(title: "Dito", body: "Listening", sound: isQuiet ? .named("Silence.wav") : .default))
         let log = Logger(subsystem: "com.albsramos.dito.phone", category: "island")
-        for _ in 0..<16 {
+        for step in 0..<20 {
+            if isQuiet, step == 8 { keepWaving() }
             log.error("away \(self.isAway), playing \(isPlaying), time \(self.state.time), flight \(self.state.flight)")
             try? await Task.sleep(for: .seconds(0.5))
         }

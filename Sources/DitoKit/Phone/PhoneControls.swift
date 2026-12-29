@@ -6,19 +6,23 @@ struct PhoneControls: View {
     static let height = ButtonFlow.height
 
     let store: DictationStore
+    /// How far Talk has turned into the other three, from 0 to 1.
+    @State private var progress = 0.0
     @Environment(\.accessibilityReduceMotion) private var isMotionReduced
 
     var body: some View {
         GeometryReader { proxy in
             let width = min(Double(proxy.size.width) - 40, 420)
-            PhoneButtons(store: store, isOpen: isOpen, width: width, progress: isOpen ? 1 : 0)
+            PhoneButtons(store: store, isOpen: isOpen, width: width, progress: progress)
                 .frame(width: width, height: Self.height)
-                // The curves are in `ButtonFlow`, so time itself runs evenly.
-                .animation(isMotionReduced ? nil : .linear(duration: isOpen ? 1 : 0.7), value: isOpen)
                 .frame(maxWidth: .infinity)
         }
         .frame(height: Self.height)
         .environment(\.colorScheme, .dark)
+        .onChange(of: isOpen, initial: true) {
+            // The curves are in `ButtonFlow`, so time itself runs evenly.
+            withAnimation(isMotionReduced ? nil : .linear(duration: isOpen ? 1 : 0.7)) { progress = isOpen ? 1 : 0 }
+        }
     }
 
     private var isOpen: Bool { store.phase.isActive || store.phase == .finishing }

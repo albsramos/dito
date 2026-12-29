@@ -6,6 +6,8 @@ phone="$(xcrun simctl list devices available | grep -E 'iPhone [0-9]+ Pro Max' |
 xcrun simctl bootstatus "$phone" -b >/dev/null
 xcrun simctl ui "$phone" appearance dark
 xcrun simctl install "$phone" "$app"
+# With Reduce Motion on, the films would have nothing to show.
+xcrun simctl spawn "$phone" defaults write com.apple.Accessibility ReduceMotionEnabled -bool NO
 
 picture() {
   xcrun simctl io "$phone" screenshot "/tmp/$1.png" >/dev/null 2>&1
@@ -39,7 +41,10 @@ other_app; sleep 3; picture phone-island
 # The island opening by itself and the wave flying to its small place.
 open_scene island; sleep 4
 film island 12 top other_app
+SIMCTL_CHILD_DITO_QUIET=1 open_scene island; sleep 4
+film island-quiet 12 top other_app
 
-# What Dito said about the island.
-xcrun simctl spawn "$phone" log show --last 2m --style compact --predicate 'subsystem == "com.albsramos.dito.phone"' \
-  | cut -c1-300 | tail -40 || true
+# What Dito and iOS said about the island.
+xcrun simctl spawn "$phone" log show --last 3m --style compact \
+  --predicate 'subsystem == "com.albsramos.dito.phone" OR (process == "SpringBoard" AND (eventMessage CONTAINS[c] "alerting" OR eventMessage CONTAINS[c] "expanded" OR eventMessage CONTAINS[c] "suppress"))' \
+  | cut -c1-260 | grep -v "Sending activity" | tail -150 || true
