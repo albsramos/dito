@@ -15,29 +15,31 @@ picture() {
 open_scene() { SIMCTL_CHILD_DITO_DEMO="$1" xcrun simctl launch --terminate-running-process "$phone" com.albsramos.dito.phone >/dev/null; }
 
 swiftc -o /tmp/film-strip "$(dirname "$0")/film-strip.swift"
-# film <name> <seconds> <top|bottom>
+# film <name> <seconds> <top|bottom> <command>: films what the command does
 film() {
-  xcrun simctl io "$phone" recordVideo --codec h264 --force "/tmp/$1.mov" >/dev/null 2>&1 &
+  xcrun simctl io "$phone" recordVideo --codec h264 --force "/tmp/$1.mov" >"/tmp/$1.txt" 2>&1 &
   local recording=$!
+  for _ in $(seq 30); do grep -q "Recording started" "/tmp/$1.txt" && break; sleep 1; done
+  $4
   sleep "$2"; kill -INT "$recording"; wait "$recording" || true
   /tmp/film-strip "/tmp/$1.mov" "/tmp/$1-film.jpg" "$3"
   echo "PREVIEW phone-film-$1 $(base64 -i "/tmp/$1-film.jpg" | tr -d '\n')"
 }
+talk() { open_scene talk; }
+other_app() { xcrun simctl launch "$phone" com.apple.Preferences >/dev/null; }
 
 for scene in welcome home settings; do
   open_scene "$scene"; sleep 5; picture "phone-$scene"
 done
 # Talk turning into Done, Cancel and Pause, a second after opening.
-open_scene talk & film buttons 12 bottom
+film buttons 9 bottom talk
 open_scene talk; sleep 7; picture phone-talk
 # Another app in front, so the Dynamic Island takes over.
-xcrun simctl launch "$phone" com.apple.Preferences >/dev/null; sleep 3; picture phone-island
+other_app; sleep 3; picture phone-island
 # The island opening by itself and the wave flying to its small place.
-open_scene island; sleep 3
-xcrun simctl launch "$phone" com.apple.Preferences >/dev/null
-film island 12 top
+open_scene island; sleep 4
+film island 12 top other_app
 
-# What Dito and iOS said about the island.
-xcrun simctl spawn "$phone" log show --last 1m --style compact \
-  --predicate 'subsystem == "com.albsramos.dito.phone" OR (process == "SpringBoard" AND eventMessage CONTAINS "com.albsramos.dito.phone" AND eventMessage CONTAINS[c] "alert")' \
+# What Dito said about the island.
+xcrun simctl spawn "$phone" log show --last 2m --style compact --predicate 'subsystem == "com.albsramos.dito.phone"' \
   | cut -c1-300 | tail -40 || true

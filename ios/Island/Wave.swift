@@ -35,8 +35,8 @@ struct SmallWave: View {
             Group {
                 glow(Theme.Notch.ripple[0], opacity: 0.65)
                 glow(Theme.Notch.ripple[2], opacity: 0.45)
-                    .scaleEffect(0.8)
-                    .offset(x: size * 0.16)
+                    .scaleEffect(0.7)
+                    .offset(x: size * 0.13)
                     .rotationEffect(.degrees(state.time * 63))
             }
             // Only once the wave is in place.
@@ -67,13 +67,13 @@ struct SmallWave: View {
         .accessibilityHidden(true)
     }
 
-    /// Fades out completely, so it never has an edge.
+    /// Fades out completely and stays inside the frame, where iOS would cut it off, so it never has an edge.
     private func glow(_ color: Color, opacity: Double) -> some View {
         Circle()
             .fill(RadialGradient(
                 colors: [color.opacity(opacity), color.opacity(opacity * 0.5), color.opacity(0)],
                 center: .center, startRadius: 0, endRadius: size / 2))
-            .scaleEffect(0.85 + state.level * 0.25)
+            .scaleEffect(0.75 + state.level * 0.25)
     }
 }
 

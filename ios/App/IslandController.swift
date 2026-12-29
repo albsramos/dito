@@ -1,4 +1,5 @@
 import ActivityKit
+import AVFoundation
 import DitoKit
 import OSLog
 import UIKit
@@ -150,13 +151,22 @@ final class IslandController {
     #if DEBUG
     /// Opens the island once another app is in front, as the Action Button does. CI films it.
     func replayOpening() async {
-        // iOS gives no extra time to an app that's still starting.
+        // The simulator has no microphone, so silence keeps Dito running in the background instead.
+        try? AVAudioSession.sharedInstance().setCategory(.playback, options: .mixWithOthers)
+        try? AVAudioSession.sharedInstance().setActive(true)
+        let silence = Bundle.main.url(forResource: "Silence", withExtension: "wav").flatMap { try? AVAudioPlayer(contentsOf: $0) }
+        silence?.numberOfLoops = -1
+        let isPlaying = silence?.play() ?? false
+        while UIApplication.shared.applicationState != .background { try? await Task.sleep(for: .seconds(0.2)) }
         try? await Task.sleep(for: .seconds(2))
-        stayAwake()
-        try? await Task.sleep(for: .seconds(4))
-        Logger(subsystem: "com.albsramos.dito.phone", category: "island").error("Opening the island, away: \(self.isAway)")
         (state.time, state.flight, state.isSettled) = (0, 0, false)
         open(title: "Dito", body: "Listening")
+        let log = Logger(subsystem: "com.albsramos.dito.phone", category: "island")
+        for _ in 0..<16 {
+            log.error("away \(self.isAway), playing \(isPlaying), time \(self.state.time), flight \(self.state.flight)")
+            try? await Task.sleep(for: .seconds(0.5))
+        }
+        silence?.stop()
     }
     #endif
 

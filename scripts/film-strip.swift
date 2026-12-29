@@ -6,10 +6,10 @@ import AppKit
 let video = AVURLAsset(url: URL(fileURLWithPath: CommandLine.arguments[1]))
 let seconds = try await video.load(.duration).seconds
 let frames = AVAssetImageGenerator(asset: video)
-let halfFrame = CMTime(value: 1, timescale: 20)
-frames.requestedTimeToleranceBefore = halfFrame
-frames.requestedTimeToleranceAfter = halfFrame
-let (columns, width, height, count) = (6, 400, 140, min(96, Int(seconds * 10)))
+// The film only has a frame where something changed. Exact times give the picture that was on screen.
+frames.requestedTimeToleranceBefore = .zero
+frames.requestedTimeToleranceAfter = .zero
+let (columns, width, height, count) = (8, 300, 105, min(176, Int(seconds * 10)))
 let rows = (count + columns - 1) / columns
 let sheet = CGContext(
     data: nil, width: columns * width, height: rows * height, bitsPerComponent: 8, bytesPerRow: 0,
