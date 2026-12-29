@@ -10,11 +10,7 @@ struct HistoryRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(item.text)
-                .font(.system(size: 14))
-                .foregroundStyle(Theme.text)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
+            ExpandableText(text: item.text)
             HStack(spacing: 10) {
                 Text(Self.dates.string(from: item.createdAt))
                     .font(.system(size: 13))
@@ -22,7 +18,7 @@ struct HistoryRow: View {
                 Tag(title: item.mode.title)
                 Spacer()
                 HStack(spacing: 2) {
-                    IconButton(title: isCopied ? "Copied" : "Copy", systemImage: isCopied ? "checkmark" : "doc.on.doc.fill", action: copy)
+                    IconButton(title: isCopied ? "Copied" : "Copy", systemImage: isCopied ? "checkmark" : "square.on.square", action: copy)
                     IconButton(title: item.isPinned ? "Unpin" : "Pin", systemImage: item.isPinned ? "pin.slash.fill" : "pin.fill", action: onTogglePin)
                     IconButton(title: "Delete", systemImage: "trash.fill", action: onRemove)
                 }

@@ -47,35 +47,47 @@ struct NotchTranscript: View {
     }
 }
 
-/// The last two lines are always clear. Older ones roll up and fade out before they reach the notch.
+/// The last two lines are always clear. Older ones roll up, blur and fade out before they reach the light.
 private struct RollingWords: View {
     let text: String
     @Environment(\.accessibilityReduceMotion) private var isMotionReduced
 
     var body: some View {
+        ZStack {
+            words.clipped().blur(radius: 3).mask { fade(from: 0.66, to: 0.56) }.accessibilityHidden(true)
+            words.mask { fade(from: 0.54, to: 0.64) }.accessibilityAddTraits(.updatesFrequently)
+        }
+        .mask {
+            LinearGradient(
+                stops: [
+                    .init(color: .clear, location: 0.3),
+                    .init(color: .black.opacity(0.07), location: 0.44),
+                    .init(color: .black.opacity(0.4), location: 0.58),
+                    .init(color: .black, location: 0.64),
+                ],
+                startPoint: .top, endPoint: .bottom)
+        }
+    }
+
+    private var words: some View {
         Text(text)
             .font(.system(size: 17))
             .lineSpacing(3)
             .multilineTextAlignment(.center)
             .foregroundStyle(Theme.Notch.text)
+            // Swap the words at once. Fading between versions leaves ghosts of the old ones.
+            .contentTransition(.identity)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity)
             .padding(.bottom, 4)
             .frame(height: 120, alignment: .bottom)
             .animation(isMotionReduced ? nil : .easeOut(duration: 0.3), value: text)
-            .mask { fade }
-            .accessibilityAddTraits(.updatesFrequently)
     }
 
-    private var fade: some View {
+    /// Clear at `from`, solid at `to`.
+    private func fade(from: Double, to: Double) -> LinearGradient {
         LinearGradient(
-            stops: [
-                .init(color: .clear, location: 0.05),
-                .init(color: .black.opacity(0.12), location: 0.3),
-                .init(color: .black.opacity(0.5), location: 0.55),
-                .init(color: .black, location: 0.63),
-            ],
-            startPoint: .top, endPoint: .bottom)
+            colors: [.clear, .black], startPoint: UnitPoint(x: 0.5, y: from), endPoint: UnitPoint(x: 0.5, y: to))
     }
 }
 
@@ -129,7 +141,7 @@ private struct NotchCopyButton: View {
     @State private var isCopied = false
 
     var body: some View {
-        NotchIconButton(title: isCopied ? "Copied" : "Copy", systemImage: isCopied ? "checkmark" : "doc.on.doc") {
+        NotchIconButton(title: isCopied ? "Copied" : "Copy", systemImage: isCopied ? "checkmark" : "square.on.square") {
             action()
             copies += 1
         }
