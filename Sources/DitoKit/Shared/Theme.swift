@@ -1,0 +1,38 @@
+import SwiftUI
+
+/// The design tokens. Views take their colours from here, never from literals.
+enum Theme {
+    static let background = dynamic(light: 0xFFFFFF, dark: 0x0A0A0A)
+    static let sidebar = dynamic(light: 0xFAFAFA, dark: 0x141414)
+    static let raised = dynamic(light: 0xFFFFFF, dark: 0x141414)
+    static let text = dynamic(light: 0x09090B, dark: 0xFAFAFA)
+    static let secondaryText = dynamic(light: 0x63636B, dark: 0xA3A3A3)
+    static let rule = dynamic(light: 0xE4E4E7, dark: 0x262626)
+    static let border = dynamic(light: 0xD4D4D8, dark: 0x3A3A3A)
+    static let hover = dynamic(light: 0xF0F0F2, dark: 0x262626)
+    /// For primary buttons only.
+    static let accent = Color(hex: 0x1F5CFF)
+
+    /// The notch is black in both themes, so its colours don't change.
+    enum Notch {
+        static let text = Color(hex: 0xFAFAFA)
+        static let secondaryText = Color(hex: 0xA3A3A3)
+        static let selected = Color(hex: 0x2E2E2E)
+        static let ripple: [Color] = [0xFF6B4A, 0xFFBE5C, 0x5CD6FF, 0xFF8496, 0xFFF0D7].map { Color(hex: $0) }
+    }
+
+    private static func dynamic(light: UInt32, dark: UInt32) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            return NSColor(Color(hex: isDark ? dark : light))
+        })
+    }
+}
+
+extension Color {
+    init(hex: UInt32) {
+        self.init(
+            .sRGB, red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255)
+    }
+}
