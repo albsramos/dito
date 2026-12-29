@@ -5,20 +5,26 @@ struct HistoryView: View {
     let shortcut: Shortcut
     let onCopy: (String) -> Void
     @State private var query = ""
+    @State private var isAskingToDelete = false
+    @State private var isDeleteFailing = false
 
     var body: some View {
         let matches = store.matching(query)
         VStack(spacing: 0) {
-            SearchField(text: $query)
-                .padding(EdgeInsets(top: 12, leading: 22, bottom: 8, trailing: 22))
-            if store.isSaveFailing {
-                Text("Dito can't save your history right now. Check that your disk isn't full.")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.secondaryText)
-                    .padding(.horizontal, 22)
+            HStack(spacing: 8) {
+                SearchField(text: $query)
+                if !store.items.isEmpty {
+                    Button("Delete all") { isAskingToDelete = true }.buttonStyle(OutlineButtonStyle())
+                }
             }
+            .padding(EdgeInsets(top: 12, leading: 22, bottom: 8, trailing: 22))
+            if store.isSaveFailing {
+                caption("Dito can't save your history right now. Check that your disk isn't full.")
+            }
+            if isDeleteFailing { caption("Dito couldn't delete your history. Try again.") }
+            if !store.isKept, !store.items.isEmpty { caption("History is off, so new dictations aren't saved here.") }
             if matches.isEmpty {
-                Text(query.isEmpty ? "Nothing here yet. Press \(shortcut.keys.joined(separator: " ")) and talk." : "Nothing matches that search.")
+                Text(emptyMessage)
                     .font(.system(size: 14))
                     .foregroundStyle(Theme.secondaryText)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -35,6 +41,38 @@ struct HistoryView: View {
         .overlay(alignment: .bottomTrailing) {
             if store.lastRemoved != nil { UndoToast { store.undoRemove() }.padding(16) }
         }
+        .alert("Delete all your history?", isPresented: $isAskingToDelete) {
+            Button("Delete all", role: .destructive, action: removeAll)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Every note is deleted from this Mac, including pinned ones. This can't be undone.")
+        }
+    }
+
+    private var emptyMessage: String {
+        if !query.isEmpty { return "Nothing matches that search." }
+        return store.isKept
+            ? "Nothing here yet. Press \(shortcut.keys.joined(separator: " ")) and talk."
+            : "History is off. You can turn it on in Settings."
+    }
+
+    private func removeAll() {
+        do {
+            try store.removeAll()
+            query = ""
+            isDeleteFailing = false
+        } catch {
+            isDeleteFailing = true
+        }
+    }
+
+    private func caption(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 13))
+            .foregroundStyle(Theme.secondaryText)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 22)
+            .padding(.bottom, 4)
     }
 
     @ViewBuilder private func section(_ title: String, _ items: [HistoryItem]) -> some View {

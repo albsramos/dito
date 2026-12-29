@@ -18,6 +18,7 @@ for bundle in "$products"/*.bundle; do
   if [ -e "$bundle" ]; then cp -R "$bundle" "$app/Contents/Resources/"; fi
 done
 # Signed for this Mac only. Sharing it properly needs an Apple Developer certificate.
-codesign --force --sign "${SIGNING_IDENTITY:--}" "$app"
+# The hardened runtime stops other programs from putting their code inside Dito to borrow its permissions.
+codesign --force --options runtime --entitlements Resources/Dito.entitlements --sign "${SIGNING_IDENTITY:--}" "$app"
 codesign --verify --strict "$app"
 echo "Built $app"

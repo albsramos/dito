@@ -63,19 +63,22 @@ struct PrimaryButtonStyle: ButtonStyle {
     }
 }
 
-/// A dropdown as wide as the selected language.
-struct LanguagePicker: View {
-    let selection: SpokenLanguage
-    let onSelect: (SpokenLanguage) -> Void
+/// A dropdown as wide as the selected option.
+struct Dropdown<Option: Identifiable>: View {
+    let name: String
+    let options: [Option]
+    let selection: Option
+    let title: (Option) -> String
+    let onSelect: (Option) -> Void
 
     var body: some View {
         Menu {
-            ForEach(SpokenLanguage.allCases) { language in
-                Button(language.title) { onSelect(language) }
+            ForEach(options) { option in
+                Button(title(option)) { onSelect(option) }
             }
         } label: {
             HStack(spacing: 6) {
-                Text(selection.title).font(.system(size: 14))
+                Text(title(selection)).font(.system(size: 14))
                 Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
             }
             .foregroundStyle(Theme.text)
@@ -89,7 +92,16 @@ struct LanguagePicker: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
-        .accessibilityLabel("Language")
-        .accessibilityValue(selection.title)
+        .accessibilityLabel(name)
+        .accessibilityValue(title(selection))
+    }
+}
+
+struct LanguagePicker: View {
+    let selection: SpokenLanguage
+    let onSelect: (SpokenLanguage) -> Void
+
+    var body: some View {
+        Dropdown(name: "Language", options: SpokenLanguage.allCases, selection: selection, title: \.title, onSelect: onSelect)
     }
 }

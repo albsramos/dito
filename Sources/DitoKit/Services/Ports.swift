@@ -17,7 +17,27 @@ public protocol SpeechModelManaging: Sendable {
     func isSupported(_ model: SpeechModel) -> Bool
     /// Goes online. Only this and `UpdateChecking` do.
     func download(_ model: SpeechModel, onProgress: @escaping @Sendable (ModelDownload) -> Void) async throws
+    /// Does nothing if the model isn't there.
     func remove(_ model: SpeechModel) throws
+}
+
+/// The model's files aren't the ones Dito knows, so it won't load them.
+public struct DamagedModel: LocalizedError {
+    public init() {}
+    public var errorDescription: String? { "Its files aren't the ones Dito expects." }
+}
+
+public protocol PermissionManaging: Sendable {
+    func status(of permission: Permission) -> Permission.Status
+    /// Shows macOS's question if it hasn't been asked, or opens the right page of System Settings.
+    @MainActor func request(_ permission: Permission) async
+}
+
+public protocol AppRemoving {
+    /// Settings, caches and anything else Dito keeps besides history and models.
+    func removeSettings()
+    /// False if macOS doesn't allow it.
+    func moveToTrash() -> Bool
 }
 
 public protocol UpdateChecking: Sendable {

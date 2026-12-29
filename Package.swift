@@ -6,7 +6,10 @@ let package = Package(
     platforms: [.macOS(.v14)],
     dependencies: [
         // Speech recognition only: no text-to-speech, no speaker detection.
-        .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.18.8", traits: [])
+        // The exact commit of version 0.18.8. A version tag can be moved to other code; a commit can't.
+        .package(
+            url: "https://github.com/FluidInference/FluidAudio.git",
+            revision: "7e73ea3099706a21cf06e478c4440d1e9cdd0830", traits: [])
     ],
     targets: [
         .target(name: "DitoKit", dependencies: [.product(name: "FluidAudio", package: "FluidAudio")]),

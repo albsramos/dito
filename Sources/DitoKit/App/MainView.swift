@@ -32,6 +32,8 @@ struct MainView: View {
     let history: HistoryStore
     let shortcuts: ShortcutStore
     let updates: UpdateStore
+    let uninstall: UninstallStore
+    let permissions: PermissionStore
     let onCopy: (String) -> Void
 
     var body: some View {
@@ -56,7 +58,10 @@ struct MainView: View {
     @ViewBuilder private var page: some View {
         switch state.page {
         case .history: HistoryView(store: history, shortcut: shortcuts.shortcut, onCopy: onCopy)
-        case .settings: SettingsView(store: models, shortcuts: shortcuts, updates: updates)
+        case .settings:
+            SettingsView(
+                store: models, shortcuts: shortcuts, updates: updates, history: history, uninstall: uninstall,
+                permissions: permissions)
         }
     }
 }

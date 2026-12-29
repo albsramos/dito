@@ -4,6 +4,9 @@ struct SettingsView: View {
     let store: ModelStore
     let shortcuts: ShortcutStore
     let updates: UpdateStore
+    let history: HistoryStore
+    let uninstall: UninstallStore
+    let permissions: PermissionStore
 
     var body: some View {
         ScrollViewReader { reader in
@@ -40,10 +43,16 @@ struct SettingsView: View {
             }
             .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.rule) }
 
+            title("Permissions").padding(.top, 26)
+            PermissionRows(store: permissions).padding(.top, 8)
+
             title("Shortcuts").padding(.top, 26)
             shortcutRow("Start and finish") { ShortcutRecorder(store: shortcuts) }.padding(.top, 10)
             shortcutRow("Cancel") { KeyCaps(shortcut: .escape) }
             if let problem = shortcuts.problem { Notice(text: problem).padding(.top, 4) }
+
+            title("History").padding(.top, 26)
+            HistorySettings(store: history).padding(.top, 10)
 
             title("Privacy").padding(.top, 26)
             Text("Models run on this Mac and your voice never leaves it. Dito only goes online when you download a model or check for updates.")
@@ -54,7 +63,10 @@ struct SettingsView: View {
                 .padding(.top, 6)
 
             title("Updates").padding(.top, 26)
-            UpdateRow(store: updates).padding(.top, 6).padding(.bottom, 22).id("updates")
+            UpdateRow(store: updates).padding(.top, 6).id("updates")
+
+            title("Uninstall").padding(.top, 26)
+            UninstallRow(store: uninstall).padding(.top, 6).padding(.bottom, 22)
         }
         .padding(EdgeInsets(top: 18, leading: 22, bottom: 0, trailing: 22))
     }

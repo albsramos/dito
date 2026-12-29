@@ -14,8 +14,12 @@ Dictation for macOS that lives in the notch and works offline.
 - <kbd>⌥</kbd> <kbd>Space</kbd> starts and finishes, <kbd>Esc</kbd> cancels. You can change the shortcut in Settings.
 - **Pause** keeps the notch open, so you can copy the words, carry on, or click away to put them in history.
 - **Dictate** pastes where you were typing when you started, even if you've switched apps since. **Note** only saves to history.
-- Everything you say is kept in a searchable history on your Mac.
+- What you say is kept in a searchable history on your Mac. You can turn that off, or have old notes deleted.
 - Speech is transcribed on your Mac. Dito only goes online when you download a speech model or check for updates.
+
+**Settings → Permissions** shows whether macOS lets Dito use the microphone and type for you, with a button to each switch.
+**Settings → Uninstall** removes Dito and everything it saved. [What Dito can reach and what it keeps](SECURITY.md)
+is written for anyone deciding whether to allow it on a work Mac.
 
 Needs a Mac with an Apple chip and macOS 14 or later.
 

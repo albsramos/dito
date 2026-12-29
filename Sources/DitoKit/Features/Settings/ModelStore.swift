@@ -74,6 +74,23 @@ public final class ModelStore {
         }
     }
 
+    /// The files were changed or damaged since the download.
+    public func discard(_ model: SpeechModel) {
+        try? manager.remove(model)
+        installed.remove(model)
+        if defaultModel == model { defaultModel = firstUsable }
+        errorMessage = "\(model.title) was changed since you downloaded it, so Dito removed it. Download it again to be safe."
+    }
+
+    /// Every model, and anything left from a download that didn't finish.
+    public func removeAll() throws {
+        for model in SpeechModel.allCases {
+            try manager.remove(model)
+            installed.remove(model)
+        }
+        defaultModel = nil
+    }
+
     private var firstUsable: SpeechModel? {
         SpeechModel.allCases.first { installed.contains($0) && $0.understands(language) }
             ?? SpeechModel.allCases.first(where: installed.contains)

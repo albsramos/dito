@@ -48,6 +48,7 @@ final class FakeInserter: TextInserting {
 struct FakeModelManager: SpeechModelManaging {
     var installed: Set<SpeechModel> = []
     var isFailing = false
+    var isRemoveFailing = false
     var steps: [ModelDownload] = []
     var duration = Duration.zero
     /// Keeps the download going until this returns.
@@ -60,7 +61,19 @@ struct FakeModelManager: SpeechModelManaging {
         await hold()
         if isFailing { throw URLError(.notConnectedToInternet) }
     }
-    func remove(_ model: SpeechModel) throws {}
+    func remove(_ model: SpeechModel) throws { if isRemoveFailing { throw CocoaError(.fileWriteNoPermission) } }
+}
+
+final class FakeRemover: AppRemoving {
+    private(set) var isSettingsRemoved = false
+    func removeSettings() { isSettingsRemoved = true }
+    func moveToTrash() -> Bool { true }
+}
+
+struct FakePermissions: PermissionManaging {
+    var statuses: [Permission: Permission.Status] = [:]
+    func status(of permission: Permission) -> Permission.Status { statuses[permission] ?? .allowed }
+    func request(_ permission: Permission) async {}
 }
 
 struct FakeUpdateChecker: UpdateChecking {

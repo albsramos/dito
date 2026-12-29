@@ -32,11 +32,8 @@ public actor FluidSpeechService: SpeechTranscribing {
         if let loading, loading.model == model { return try await loading.task.value }
 
         let task = Task.detached(priority: .userInitiated) {
-            // loadLocal reads from disk only. The other loaders may go online.
-            let version = model.version
-            let models = try AsrModels.loadLocal(from: AsrModels.defaultCacheDirectory(for: version), version: version)
             let manager = AsrManager(config: .default)
-            try await manager.loadModels(models)
+            try await manager.loadModels(try model.load())
             return manager
         }
         loading = (model, task)
@@ -60,20 +57,39 @@ public struct FluidModelManager: SpeechModelManaging {
     }
 
     public func download(_ model: SpeechModel, onProgress: @escaping @Sendable (ModelDownload) -> Void) async throws {
-        try await AsrModels.download(version: model.version) { progress in
+        _ = Self.pinnedRegistry
+        try await ModelHub.download(model.repo, to: directory(of: model).deletingLastPathComponent()) { progress in
             switch progress.phase {
             case .listing: onProgress(.downloading(0))
-            // FluidAudio counts the download as the first half and loading as the second.
+            // FluidAudio counts the download as the first half of the work.
             case .downloading(_, let totalFiles):
                 if totalFiles > 0 { onProgress(.downloading(min(1, progress.fractionCompleted * 2))) }
-            case .compiling: onProgress(.preparing)
+            case .compiling: break
             }
+        }
+        onProgress(.preparing)
+        do {
+            // The first load takes seconds, so it happens now instead of during the first dictation.
+            _ = try model.load()
+        } catch let error as DamagedModel {
+            // Otherwise the next try would keep the bad files.
+            try? remove(model)
+            throw error
         }
     }
 
     public func remove(_ model: SpeechModel) throws {
-        try FileManager.default.removeItem(at: directory(of: model))
+        let folder = directory(of: model)
+        guard FileManager.default.fileExists(atPath: folder.path) else { return }
+        try FileManager.default.removeItem(at: folder)
     }
+
+    /// Always the same site and versions. FluidAudio would otherwise take the site from the environment, and the newest files.
+    private static let pinnedRegistry: Void = {
+        ModelRegistry.baseURL = "https://huggingface.co"
+        ModelRegistry.revisionOverrides = Dictionary(
+            uniqueKeysWithValues: SpeechModel.allCases.map { ($0.manifest.repository, $0.manifest.revision) })
+    }()
 
     private func directory(of model: SpeechModel) -> URL {
         AsrModels.defaultCacheDirectory(for: model.version)
@@ -87,5 +103,20 @@ private extension SpeechModel {
         case .parakeetUltra: .ultra
         case .parakeetRedux: .redux
         }
+    }
+
+    var repo: Repo {
+        switch self {
+        case .parakeetV2: .parakeetV2
+        case .parakeetUltra: .parakeetUltra
+        case .parakeetRedux: .parakeetRedux
+        }
+    }
+
+    /// Checks every file, then loads it. loadLocal reads from disk only; FluidAudio's other loaders may go online.
+    func load() throws -> AsrModels {
+        let folder = AsrModels.defaultCacheDirectory(for: version)
+        guard try ModelIntegrity.isIntact(folder, files: manifest.files) else { throw DamagedModel() }
+        return try AsrModels.loadLocal(from: folder, version: version)
     }
 }

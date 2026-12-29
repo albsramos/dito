@@ -42,7 +42,19 @@ focus. Don't turn on `AXManualAccessibility` to get around that: it puts VS Code
 
 ## Speech models
 
-Always load with `AsrModels.loadLocal`. FluidAudio's other loaders may go online.
+Always load with `SpeechModel.load()`. It compares every file with `ModelManifest`, then uses `AsrModels.loadLocal`.
+FluidAudio's other loaders may go online, and take whatever files they find. A model that doesn't match throws `DamagedModel`,
+and `ModelStore.discard` removes it.
 
-`AsrModels.download` also loads the model, which takes seconds the first time. Its progress counts the download as the first
-half and restarts for every part, so `FluidModelManager` turns it into `ModelDownload`: downloading, then preparing.
+The first load takes seconds, so `FluidModelManager.download` does it straight after the files arrive. FluidAudio counts the
+download as the first half of the work, so the manager turns its progress into `ModelDownload`: downloading, then preparing.
+
+## History off
+
+`HistoryStore.add` does nothing when history is off. Words that would only have gone to history, such as a note or a
+paused dictation you click away from, go to the clipboard instead.
+
+## Permissions
+
+macOS lists Dito under Microphone only after Dito has asked once, so `SystemPermissions` asks first and opens System
+Settings only after that.

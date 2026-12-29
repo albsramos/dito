@@ -12,8 +12,8 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .build
           key: build-${{ runner.os }}-${{ hashFiles('Package.swift') }}-${{ github.sha }}
@@ -33,12 +33,12 @@ jobs:
       - run: ./scripts/bundle.sh
       - name: Zip the app
         run: ditto -c -k --keepParent dist/Dito.app dist/Dito.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: snapshots
           path: dist/snapshots
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: Dito
           path: dist/Dito.zip
@@ -47,6 +47,17 @@ jobs:
           say -o /tmp/speech.aiff "The quick brown fox jumps over the lazy dog."
           dist/Dito.app/Contents/MacOS/Dito --transcribe /tmp/speech.aiff --model redux | tee /tmp/text.txt
           grep -qi "quick brown fox" /tmp/text.txt
+      - name: Check the app's protection
+        run: |
+          codesign -dv dist/Dito.app 2>&1 | tee /tmp/signature.txt
+          grep -q "flags=.*runtime" /tmp/signature.txt
+          codesign -d --entitlements - --xml dist/Dito.app 2>/dev/null | grep -q "device.audio-input"
+      - name: Refuse a changed speech model
+        run: |
+          printf x >> "$HOME/Library/Application Support/FluidAudio/Models/parakeet-redux-coreml/Decoder.mlmodelc/weights/weight.bin"
+          if dist/Dito.app/Contents/MacOS/Dito --transcribe /tmp/speech.aiff --model redux > /tmp/changed.txt; then exit 1; fi
+          cat /tmp/changed.txt
+          grep -q "DamagedModel" /tmp/changed.txt
   # Publishing a release on GitHub makes a tag such as v0.1.0. Once everything above has passed, the app is added to it.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -56,7 +67,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: Dito
       - run: gh release upload "$TAG" Dito.zip --repo "$GITHUB_REPOSITORY" --clobber

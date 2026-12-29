@@ -10,7 +10,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     private let models = ModelStore(manager: FluidModelManager())
     private let shortcuts = ShortcutStore()
     private let updates = UpdateStore(checker: GitHubReleases(), current: AppDelegate.version)
+    private let permissions = PermissionStore(manager: SystemPermissions())
     private let mainState = MainViewState()
+    private lazy var uninstall = UninstallStore(remover: AppRemover(), models: models, history: history)
     private lazy var dictation = DictationStore(
         recorder: MicRecorder(), transcriber: transcriber, inserter: inserter, models: models, history: history)
 
@@ -25,13 +27,21 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         notch = NotchWindow(store: dictation)
         dictation.onPhaseChange = { [weak self] in self?.phaseChanged(to: $0) }
         dictation.onSetupNeeded = { [weak self] in self?.showWindow() }
+        dictation.onMicrophoneNeeded = { [weak self] in self?.showSettings() }
         shortcuts.unregister = { [weak self] in self?.releaseTalkKey() }
         shortcuts.register = { [weak self] in self?.claimTalkKey($0) ?? false }
         shortcuts.activate()
+        uninstall.onFinish = { [weak self] in self?.quitForGood(isInTrash: $0) }
         statusItem = makeStatusItem()
+        Task { [history] in
+            while !Task.isCancelled {
+                history.removeExpired()
+                try? await Task.sleep(for: .seconds(3600))
+            }
+        }
         if let model = models.defaultModel {
             // Loaded ahead of time, so the first dictation doesn't wait.
-            Task { try? await transcriber.prepare(model) }
+            Task { await prepare(model) }
         } else {
             showWindow()
         }
@@ -85,6 +95,28 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         Task { await updates.check() }
     }
 
+    private func prepare(_ model: SpeechModel) async {
+        do {
+            try await transcriber.prepare(model)
+        } catch is DamagedModel {
+            models.discard(model)
+            showSettings()
+        } catch {
+            // The next dictation tries again and says what went wrong.
+        }
+    }
+
+    private func quitForGood(isInTrash: Bool) {
+        if !isInTrash {
+            let alert = NSAlert()
+            alert.messageText = "Drag Dito to the Trash to finish"
+            alert.informativeText = "Everything Dito saved is deleted, but it couldn't move itself. Finder will show you where it is."
+            alert.runModal()
+            NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+        }
+        NSApp.terminate(nil)
+    }
+
     private static var version: AppVersion {
         (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String).flatMap(AppVersion.init) ?? AppVersion("0.0.0")!
     }
@@ -99,7 +131,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     }
 
     private func makeWindow() -> NSWindow {
-        let view = MainView(state: mainState, models: models, history: history, shortcuts: shortcuts, updates: updates) { [inserter] in inserter.copy($0) }
+        let view = MainView(
+            state: mainState, models: models, history: history, shortcuts: shortcuts, updates: updates,
+            uninstall: uninstall, permissions: permissions) { [inserter] in inserter.copy($0) }
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 760, height: 560),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered,

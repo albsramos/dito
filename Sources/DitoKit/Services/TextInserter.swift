@@ -30,14 +30,15 @@ public final class TextInserter: TextInserting {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(700))
             guard pasteboard.changeCount == ours else { return }
-            pasteboard.clearContents()
+            pasteboard.prepareForNewContents(with: .currentHostOnly)
             pasteboard.writeObjects(saved)
         }
         return .typed
     }
 
+    /// Stays on this Mac: Universal Clipboard doesn't send it to your other devices.
     public func copy(_ text: String) {
-        NSPasteboard.general.clearContents()
+        NSPasteboard.general.prepareForNewContents(with: .currentHostOnly)
         NSPasteboard.general.setString(text, forType: .string)
     }
 

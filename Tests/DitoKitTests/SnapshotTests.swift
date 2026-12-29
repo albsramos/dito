@@ -8,24 +8,29 @@ import Testing
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["DITO_SNAPSHOTS"] != nil), .serialized)
 struct SnapshotTests {
     @Test func screens() async throws {
-        let history = HistoryStore(file: temporaryFile())
+        let history = HistoryStore(file: temporaryFile(), defaults: temporaryDefaults())
         history.add("can you rename this function and update the tests that call it", mode: .dictate)
         history.add("Ask IT whether offline tools need a review.", mode: .note)
         history.add("Standup: export is fixed, presets are next, no blockers.", mode: .dictate)
         history.togglePin(history.items[0].id)
         history.add(Array(repeating: Self.speech, count: 5).joined(separator: ". "), mode: .dictate)
         let models = ModelStore(manager: FakeModelManager(installed: [.parakeetV2]), defaults: temporaryDefaults())
+        let uninstall = UninstallStore(remover: FakeRemover(), models: models, history: history)
+        let permissions = PermissionStore(manager: FakePermissions(statuses: [.accessibility: .denied]))
 
         for scheme in [ColorScheme.light, .dark] {
             let state = MainViewState(defaults: temporaryDefaults())
             state.choose(scheme)
             let updates = UpdateStore(checker: FakeUpdateChecker(newest: .success(AppVersion("0.2.0"))), current: AppVersion("0.1.0")!)
             let shortcuts = ShortcutStore(defaults: temporaryDefaults())
-            let view = MainView(state: state, models: models, history: history, shortcuts: shortcuts, updates: updates) { _ in }
+            let view = MainView(
+                state: state, models: models, history: history, shortcuts: shortcuts, updates: updates,
+                uninstall: uninstall, permissions: permissions) { _ in }
             let size = CGSize(width: 760, height: 560)
             try await save(view, "history-\(scheme)", size: size, scheme: scheme)
             state.page = .settings
             try await save(view, "settings-\(scheme)", size: size, scheme: scheme)
+            try await save(view, "settings-all-\(scheme)", size: CGSize(width: 760, height: 1320), scheme: scheme)
             await updates.check()
             try await save(view, "settings-update-\(scheme)", size: size, scheme: scheme)
         }
@@ -51,7 +56,7 @@ struct SnapshotTests {
             recorder: FakeRecorder(), transcriber: FakeTranscriber(.success(Self.speech)),
             inserter: FakeInserter(),
             models: ModelStore(manager: FakeModelManager(installed: [.parakeetV2]), defaults: temporaryDefaults()),
-            history: HistoryStore(file: temporaryFile()),
+            history: HistoryStore(file: temporaryFile(), defaults: temporaryDefaults()),
             timing: .init(wake: .milliseconds(600), preview: .milliseconds(100), message: .seconds(2)))
         let window = makeWindow(NotchView(store: store, layout: layout).background(.gray), size: layout.windowSize, scheme: .dark)
         let start = Task { await store.start() }

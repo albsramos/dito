@@ -24,6 +24,8 @@ public final class DictationStore {
     @ObservationIgnored public var onPhaseChange: ((DictationPhase) -> Void)?
     /// Called when there's no speech model yet.
     @ObservationIgnored public var onSetupNeeded: (() -> Void)?
+    /// Called when macOS doesn't let Dito hear you. Settings has the button that fixes it.
+    @ObservationIgnored public var onMicrophoneNeeded: (() -> Void)?
 
     @ObservationIgnored private let recorder: any AudioRecording
     @ObservationIgnored private let transcriber: any SpeechTranscribing
@@ -68,7 +70,8 @@ public final class DictationStore {
         inserter.rememberTarget()
         guard await recorder.requestPermission() else {
             if current == session {
-                await show(.failed(message: "Allow the microphone in System Settings"), in: current)
+                onMicrophoneNeeded?()
+                await show(.failed(message: "Allow the microphone first"), in: current)
             }
             return
         }
@@ -99,6 +102,7 @@ public final class DictationStore {
             text = try await transcriber.transcribe(samples, with: model)
         } catch {
             guard current == session else { return }
+            if error is DamagedModel { models.discard(model) }
             // Better to keep the live text than to lose what was said.
             guard !transcript.isEmpty else {
                 await show(.failed(message: "Couldn't transcribe that"), in: current)
@@ -114,8 +118,8 @@ public final class DictationStore {
 
         transcript = text
         history.add(text, mode: mode)
-        let isCopied = mode.isTyped ? await inserter.insert(text) == .copied : false
-        await show(.finished(message: isCopied ? "Copied. Press ⌘V to paste" : "Dito."), in: current)
+        let isCopied = mode.isTyped ? await inserter.insert(text) == .copied : copyIfNotKept(text)
+        await show(.finished(message: isCopied ? Self.copied : "Dito."), in: current)
     }
 
     /// Turns the mic off but keeps the notch open. The last words still arrive.
@@ -131,9 +135,10 @@ public final class DictationStore {
             try recorder.resume()
             phase = .listening
         } catch {
-            let message = transcript.isEmpty ? "Microphone lost" : "Microphone lost. Saved to history"
+            let place = history.isKept ? "Saved to history" : "Words copied"
+            let message = transcript.isEmpty ? "Microphone lost" : "Microphone lost. \(place)"
             Task {
-                await putAway()
+                _ = await close()
                 // Unless another dictation has started in the meantime.
                 if phase == .idle { await show(.failed(message: message), in: session) }
             }
@@ -143,8 +148,17 @@ public final class DictationStore {
     public func copy() { inserter.copy(transcript) }
 
     /// Closes a paused dictation without typing it. The words go to history, so a stray click loses nothing.
+    /// With history off, they go to the clipboard.
     public func putAway() async {
-        guard phase == .paused, let model = models.defaultModel else { return }
+        let isCopied = await close()
+        if isCopied, phase == .idle { await show(.finished(message: Self.copied), in: session) }
+    }
+
+    private static let copied = "Copied. Press ⌘V to paste"
+
+    /// True if the words are on the clipboard.
+    private func close() async -> Bool {
+        guard phase == .paused, let model = models.defaultModel else { return false }
         let live = transcript
         let mode = mode
         session += 1
@@ -152,7 +166,15 @@ public final class DictationStore {
         phase = .idle
         let final = (try? await transcriber.transcribe(samples, with: model)) ?? ""
         let text = final.isEmpty ? live : final
-        if !text.isEmpty { history.add(text, mode: mode) }
+        guard !text.isEmpty else { return false }
+        history.add(text, mode: mode)
+        return copyIfNotKept(text)
+    }
+
+    private func copyIfNotKept(_ text: String) -> Bool {
+        guard !history.isKept else { return false }
+        inserter.copy(text)
+        return true
     }
 
     /// Stops without saving or typing anything.

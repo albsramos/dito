@@ -9,12 +9,19 @@ public final class HistoryStore {
     /// The last deleted item, kept for a few seconds so it can be brought back.
     public private(set) var lastRemoved: HistoryItem?
     public private(set) var isSaveFailing = false
+    /// When this is off, new dictations aren't saved anywhere.
+    public private(set) var isKept: Bool
+    public private(set) var lifetime: HistoryLifetime
 
     @ObservationIgnored private let file: URL
+    @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var forget: Task<Void, Never>?
 
-    public init(file: URL = HistoryStore.defaultFile) {
+    public init(file: URL = HistoryStore.defaultFile, defaults: UserDefaults = .standard) {
         self.file = file
+        self.defaults = defaults
+        isKept = !defaults.bool(forKey: "isHistoryOff")
+        lifetime = defaults.string(forKey: "historyLifetime").flatMap(HistoryLifetime.init) ?? .forever
         load()
     }
 
@@ -27,9 +34,50 @@ public final class HistoryStore {
         return query.isEmpty ? items : items.filter { $0.text.localizedStandardContains(query) }
     }
 
+    /// Does nothing when history is off.
     public func add(_ text: String, mode: DictationMode) {
+        guard isKept else { return }
         items.insert(HistoryItem(text: text, mode: mode), at: 0)
         save()
+    }
+
+    public func keep(_ isKept: Bool) {
+        self.isKept = isKept
+        defaults.set(!isKept, forKey: "isHistoryOff")
+    }
+
+    public func choose(_ lifetime: HistoryLifetime) {
+        self.lifetime = lifetime
+        defaults.set(lifetime.rawValue, forKey: "historyLifetime")
+        removeExpired()
+    }
+
+    public func expired(after lifetime: HistoryLifetime, now: Date = Date()) -> [HistoryItem] {
+        guard let duration = lifetime.duration else { return [] }
+        return items.filter { !$0.isPinned && now.timeIntervalSince($0.createdAt) > duration }
+    }
+
+    public func removeExpired(now: Date = Date()) {
+        let old = Set(expired(after: lifetime, now: now).map(\.id))
+        guard !old.isEmpty else { return }
+        items.removeAll { old.contains($0.id) }
+        save()
+    }
+
+    /// Every note, pinned ones too, and any file kept because it couldn't be read.
+    public func removeAll() throws {
+        forget?.cancel()
+        lastRemoved = nil
+        let files = FileManager.default
+        let folder = file.deletingLastPathComponent()
+        if files.fileExists(atPath: folder.path) {
+            let prefix = file.deletingPathExtension().lastPathComponent + "."
+            for name in try files.contentsOfDirectory(atPath: folder.path) where name.hasPrefix(prefix) {
+                try files.removeItem(at: folder.appending(path: name))
+            }
+        }
+        items = []
+        isSaveFailing = false
     }
 
     public func togglePin(_ id: HistoryItem.ID) {

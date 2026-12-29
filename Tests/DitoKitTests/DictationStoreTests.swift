@@ -7,12 +7,12 @@ struct DictationStoreTests {
     let recorder = FakeRecorder()
     let transcriber = FakeTranscriber(.success("hello there"))
     let inserter = FakeInserter()
-    let history = HistoryStore(file: temporaryFile())
+    let history = HistoryStore(file: temporaryFile(), defaults: temporaryDefaults())
 
-    private func makeStore(installed: Set<SpeechModel> = [.parakeetV2]) -> DictationStore {
+    private func makeStore(installed: Set<SpeechModel> = [.parakeetV2], models: ModelStore? = nil) -> DictationStore {
         DictationStore(
             recorder: recorder, transcriber: transcriber, inserter: inserter,
-            models: ModelStore(manager: FakeModelManager(installed: installed), defaults: temporaryDefaults()),
+            models: models ?? ModelStore(manager: FakeModelManager(installed: installed), defaults: temporaryDefaults()),
             history: history, timing: .init(wake: .milliseconds(5), preview: .milliseconds(5), message: .milliseconds(5)))
     }
 
@@ -138,6 +138,46 @@ struct DictationStoreTests {
         #expect(store.phase == .idle)
         #expect(inserter.inserted.isEmpty)
         #expect(history.items.map(\.text) == ["hello there"])
+    }
+
+    @Test func withoutHistoryANoteIsCopiedInstead() async {
+        history.keep(false)
+        let store = makeStore()
+        store.mode = .note
+        await store.start()
+        await store.finish()
+        #expect(history.items.isEmpty)
+        #expect(inserter.copied == ["hello there"])
+    }
+
+    @Test func withoutHistoryClickingAwayCopiesTheWords() async {
+        history.keep(false)
+        let store = makeStore()
+        await store.start()
+        store.pause()
+        await store.putAway()
+        #expect(store.phase == .idle)
+        #expect(inserter.copied == ["hello there"])
+    }
+
+    @Test func aDamagedModelIsRemoved() async {
+        let models = ModelStore(manager: FakeModelManager(installed: [.parakeetV2]), defaults: temporaryDefaults())
+        let store = makeStore(models: models)
+        await transcriber.set(.failure(DamagedModel()))
+        await store.start()
+        await store.finish()
+        #expect(!models.isReady)
+        #expect(models.errorMessage?.contains("changed") == true)
+    }
+
+    @Test func pointsToSettingsWithoutTheMicrophone() async {
+        recorder.isAllowed = false
+        let store = makeStore()
+        var isShown = false
+        store.onMicrophoneNeeded = { isShown = true }
+        await store.start()
+        #expect(isShown)
+        #expect(store.phase == .idle)
     }
 
     @Test func losingTheMicWhilePausedKeepsTheWords() async throws {
