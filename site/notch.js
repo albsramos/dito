@@ -29,6 +29,7 @@
       w, h, macW, macH, top: Math.max(isShort ? 84 : 110, (h - macH) / 2 + 34),
       openW: isTall ? macW * 0.86 : Math.max(macW * 0.46, Math.min(290, macW * 0.84)), openH: Math.max(macW * (isTall ? 0.36 : 0.18), 104),
       shutW: macW * (isTall ? 0.28 : 0.15), shutH: macW * (isTall ? 0.05 : 0.0225),
+      openR: macW * (isTall ? 0.075 : 0.026), shutR: macW * (isTall ? 0.028 : 0.009),
       // The hero is scaled while it fades, so undo that.
       slotY: (slotBox.top + slotBox.height / 2 - heroBox.top) * (h / heroBox.height), slotH: slot.offsetHeight,
     };
@@ -60,7 +61,7 @@
     notch.style.top = y - 1 + 'px';
     notch.style.width = width + 'px';
     notch.style.height = height + 1 + 'px';
-    const radius = mix(mix(0, box.macW * 0.026, between(out, 0, 0.3)), box.macW * 0.009, shut);
+    const radius = mix(mix(0, box.openR, between(out, 0, 0.3)), box.shutR, shut);
     notch.style.borderRadius = `0 0 ${radius}px ${radius}px`;
 
     const left = 1 - between(p, 0.05, 0.2);
