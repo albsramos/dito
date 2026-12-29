@@ -11,6 +11,11 @@ final class IslandController {
     private var activity: Activity<TalkActivity>?
     private var state = TalkActivity.ContentState()
     private var pausedAt: Date?
+    /// Goes up with every dictation, so a slow answer from an earlier one is ignored.
+    private var session = 0
+    /// No updates until then: one that arrives while the island opens by itself closes it again.
+    private var quietUntil = Date.distantPast
+    private var quietSeconds = 2.0
     private var wave: Task<Void, Never>?
     /// Updates go out one after the other, so an old one can't arrive last.
     private var updates: Task<Void, Never>?
@@ -44,23 +49,46 @@ final class IslandController {
 
     private func begin() {
         wave?.cancel()
-        for old in Activity<TalkActivity>.activities { Task { await old.end(nil, dismissalPolicy: .immediate) } }
-        (state, pausedAt) = (TalkActivity.ContentState(), nil)
-        // Started in the open app, the island never opens by itself, so there's nothing to fly from.
-        state.isSettled = !isAway
-        // Fails only if Live Activities are turned off. Dictating in the open app still works then.
-        do {
-            activity = try Activity.request(attributes: TalkActivity(), content: content)
-        } catch {
-            activity = nil
-            Logger(subsystem: "com.albsramos.dito.phone", category: "island").error("No island: \(error, privacy: .public)")
-        }
+        (activity, state, pausedAt) = (nil, TalkActivity.ContentState(), nil)
+        session += 1
+        guard isAway else { return beginInApp() }
+        // The Action Button: iOS only lets Dito record once the island shows it, so this can't wait.
+        activity = Self.request(state)
         open(title: "Dito", body: "Listening")
+    }
+
+    /// Asking iOS for the island can take a moment, which would freeze the open app just as its buttons move.
+    private func beginInApp() {
+        // The island doesn't open by itself here, so there's nothing to fly from.
+        state.isSettled = true
+        let (state, current) = (state, session)
+        Task {
+            let started = await Task.detached { Self.request(state) }.value
+            if session == current, dictation.phase.isActive || dictation.phase == .finishing {
+                activity = started
+                send()
+            } else {
+                await started?.end(nil, dismissalPolicy: .immediate)
+            }
+        }
+    }
+
+    /// Fails only if Live Activities are turned off. Dictating in the open app still works then.
+    private nonisolated static func request(_ state: TalkActivity.ContentState) -> Activity<TalkActivity>? {
+        for old in Activity<TalkActivity>.activities { Task { await old.end(nil, dismissalPolicy: .immediate) } }
+        do {
+            return try Activity.request(attributes: TalkActivity(), content: ActivityContent(state: state, staleDate: nil))
+        } catch {
+            Logger(subsystem: "com.albsramos.dito.phone", category: "island").error("No island: \(error, privacy: .public)")
+            return nil
+        }
     }
 
     private func keepWaving() {
         wave?.cancel()
+        let quiet = max(0, quietUntil.timeIntervalSinceNow)
         wave = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(quiet))
             while !Task.isCancelled, let self {
                 state.level = 0.3 + 0.7 * Double(dictation.level)
                 state.step = .listening
@@ -72,28 +100,32 @@ final class IslandController {
         }
     }
 
-    /// Leaves iOS time to open the island. Then the wave flies to its small place while the island shrinks.
+    /// The wave flies to its small place while the island shrinks.
     private func moveWave() {
         state.time += state.slideSeconds
-        if state.time > 5.5 {
-            state.isSettled = true
-        } else if state.time > 3 {
+        if state.flight < 1 {
             state.flight = min(1, state.flight + TalkActivity.flightUpdateSeconds / 1.4)
+        } else if state.time > 2.6 {
+            state.isSettled = true
         }
     }
 
     private func rest(_ step: TalkActivity.Step) {
+        settle(step)
+        send()
+    }
+
+    private func settle(_ step: TalkActivity.Step) {
         wave?.cancel()
         state.step = step
         state.isSettled = true
         state.words = Self.ending(of: dictation.transcript)
         state.level = 0
-        send()
     }
 
     private func finish(_ step: TalkActivity.Step, words: String, after delay: Duration) {
         guard activity != nil else { return rest() }
-        rest(step)
+        settle(step)
         state.words = Self.ending(of: words)
         open(title: step == .done ? "Dito" : "Dito stopped", body: "\(state.words)")
         let finished = activity?.id
@@ -119,6 +151,7 @@ final class IslandController {
     /// Opens the island by itself for a moment, so you see the wave and the words without touching it.
     /// Silent, because a sound would end up in the recording.
     private func open(title: LocalizedStringResource, body: LocalizedStringResource) {
+        if isAway { quietUntil = Date().addingTimeInterval(quietSeconds) }
         send(alert: isAway ? AlertConfiguration(title: title, body: body, sound: .named("Silence.wav")) : nil)
     }
 
@@ -156,20 +189,15 @@ final class IslandController {
         try? AVAudioSession.sharedInstance().setActive(true)
         let silence = Bundle.main.url(forResource: "Silence", withExtension: "wav").flatMap { try? AVAudioPlayer(contentsOf: $0) }
         silence?.numberOfLoops = -1
-        let isPlaying = silence?.play() ?? false
+        silence?.play()
         while UIApplication.shared.applicationState != .background { try? await Task.sleep(for: .seconds(0.2)) }
         try? await Task.sleep(for: .seconds(2))
+        quietSeconds = ProcessInfo.processInfo.environment["DITO_QUIET"].flatMap(Double.init) ?? quietSeconds
+        wave?.cancel()
         (state.time, state.flight, state.isSettled) = (0, 0, false)
-        // Two guesses at why the island stays small: too many updates, or a silent sound.
-        let isQuiet = ProcessInfo.processInfo.environment["DITO_QUIET"] != nil
-        if isQuiet { wave?.cancel() }
-        send(alert: AlertConfiguration(title: "Dito", body: "Listening", sound: isQuiet ? .named("Silence.wav") : .default))
-        let log = Logger(subsystem: "com.albsramos.dito.phone", category: "island")
-        for step in 0..<20 {
-            if isQuiet, step == 8 { keepWaving() }
-            log.error("away \(self.isAway), playing \(isPlaying), time \(self.state.time), flight \(self.state.flight)")
-            try? await Task.sleep(for: .seconds(0.5))
-        }
+        open(title: "Dito", body: "Listening")
+        keepWaving()
+        try? await Task.sleep(for: .seconds(10))
         silence?.stop()
     }
     #endif

@@ -41,8 +41,9 @@ other_app; sleep 3; picture phone-island
 # The island opening by itself and the wave flying to its small place.
 open_scene island; sleep 4
 film island 12 top other_app
-SIMCTL_CHILD_DITO_QUIET=1 open_scene island; sleep 4
-film island-quiet 12 top other_app
+# The same with a shorter pause before the wave takes off.
+SIMCTL_CHILD_DITO_QUIET=1.2 open_scene island; sleep 4
+film island-short 12 top other_app
 
 # What Dito and iOS said about the island.
 xcrun simctl spawn "$phone" log show --last 3m --style compact \
