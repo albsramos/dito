@@ -13,6 +13,7 @@ struct SnapshotTests {
         history.add("Ask IT whether offline tools need a review.", mode: .note)
         history.add("Standup: export is fixed, presets are next, no blockers.", mode: .dictate)
         history.togglePin(history.items[0].id)
+        history.add(Array(repeating: Self.speech, count: 5).joined(separator: ". "), mode: .dictate)
         let models = ModelStore(manager: FakeModelManager(installed: [.parakeetV2]), defaults: temporaryDefaults())
 
         for scheme in [ColorScheme.light, .dark] {
