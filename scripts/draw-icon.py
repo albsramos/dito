@@ -30,7 +30,7 @@ def threads(width, height, left=22.0, shown=SHOWN):
         glow += f'{line}{width * 1.6:.1f}"/>'
     # The glow is strongest in the middle and gone before the ends.
     defs += (
-        '<filter id="soft" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="11"/></filter>'
+        '<filter id="soft" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="5"/></filter>'
         '<radialGradient id="near" gradientUnits="userSpaceOnUse" cx="128" cy="128" r="100">'
         '<stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
         '<mask id="middle" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="url(#near)"/></mask>')

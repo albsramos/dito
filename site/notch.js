@@ -7,8 +7,6 @@
   const threads = ['255,107,74', '255,190,92', '92,214,255', '255,132,150', '255,240,215'];
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const pen = light.getContext('2d');
-  // The glow: the same picture at a quarter of the size, then an eighth, and so on.
-  const haze = [4, 8, 16, 32].map((shrink) => ({ shrink, pen: document.createElement('canvas').getContext('2d') }));
   document.documentElement.classList.add('js');
 
   const mix = (a, b, t) => a + (b - a) * t;
@@ -83,7 +81,7 @@
     ripple(now, width, height + 1, mix(box.slotY, box.openH * 0.34, out), zoom(box.slotH * 0.46, box.openH * 0.17, out) * (1 - shut), zoom(1.5, 0.75, out), 1 - shut);
   }
 
-  // The same threads as RippleView in the app, with a glow that's strongest in the middle.
+  // The same threads as RippleView in the app. Each line glows along its length, most where it swings highest.
   function ripple(now, w, h, middle, tall, weight, strength) {
     const scale = Math.min(2, devicePixelRatio || 1);
     resize(light, w * scale, h * scale);
@@ -91,57 +89,32 @@
     pen.clearRect(0, 0, w, h);
     if (strength < 0.02) return;
     pen.globalCompositeOperation = 'lighter';
+    pen.lineJoin = 'round';
+
     const time = calm.matches ? 1 : now / 1000;
     const loud = 0.6 + 0.3 * Math.abs(Math.sin(time * 1.9) * Math.cos(time * 0.8));
-    const paths = threads.map((_, k) => {
-      const path = new Path2D();
-      for (let step = 0; step <= 140; step++) {
-        const u = step / 140;
-        const wave = Math.sin(u * (10 + k * 2.6) + time * (1.5 + k * 0.32) + k * 1.3);
-        path.lineTo(w * u, middle + Math.pow(Math.sin(Math.PI * u), 2.2) * loud * tall * wave);
+    threads.forEach((colour, k) => {
+      const height = (u) => Math.pow(Math.sin(Math.PI * u), 2.2)
+        * Math.sin(u * (10 + k * 2.6) + time * (1.5 + k * 0.32) + k * 1.3);
+      const path = new Path2D(), heat = [];
+      for (let step = 0; step <= 150; step++) path.lineTo(w * step / 150, middle + height(step / 150) * loud * tall);
+      for (let step = 0; step <= 40; step++) {
+        const u = step / 40, swing = height(u);
+        heat.push([u, Math.pow(Math.sin(Math.PI * u), 2) * (0.25 + 0.75 * swing * swing)]);
       }
-      return path;
-    });
-    bloom(w, h, paths, weight, strength * (0.35 + loud * 0.6));
-    paths.forEach((path, k) => {
-      pen.globalAlpha = 0.95 * strength;
+      // Many faint layers, each a little wider, so the light falls away with no edge to see.
+      pen.strokeStyle = fade(w, colour, heat);
+      for (let ring = 1; ring <= 11; ring++) {
+        pen.globalAlpha = 0.13 * Math.pow(1 - ring / 12, 1.6) * strength;
+        pen.lineWidth = (2 + ring * ring * 0.2) * weight;
+        pen.stroke(path);
+      }
+      pen.globalAlpha = 0.9 * strength;
       pen.lineWidth = 2 * weight;
-      pen.strokeStyle = fade(pen, w, threads[k], [[0, 0], [0.5, 1], [1, 0]]);
-      pen.stroke(path);
-      // A bright core, only near the middle.
-      pen.globalAlpha = 0.5 * strength * loud;
-      pen.lineWidth = weight;
-      pen.strokeStyle = fade(pen, w, '255,255,255', [[0.28, 0], [0.5, 1], [0.72, 0]]);
+      pen.strokeStyle = fade(w, colour, [[0, 0], [0.5, 1], [1, 0]]);
       pen.stroke(path);
     });
     pen.globalAlpha = 1;
-  }
-
-  // Shrinking the lines and stretching them back, over and over, blurs them with no edges left to see.
-  function bloom(w, h, paths, weight, strength) {
-    for (const { shrink, pen: mist } of haze) {
-      resize(mist.canvas, w / shrink, h / shrink);
-      mist.setTransform(1, 0, 0, 1, 0, 0);
-      mist.clearRect(0, 0, mist.canvas.width, mist.canvas.height);
-      mist.globalCompositeOperation = 'lighter';
-      mist.imageSmoothingQuality = 'high';
-    }
-    const [first] = haze;
-    first.pen.setTransform(first.pen.canvas.width / w, 0, 0, first.pen.canvas.height / h, 0, 0);
-    first.pen.lineWidth = 7 * weight;
-    paths.forEach((path, k) => {
-      first.pen.strokeStyle = fade(first.pen, w, threads[k], [[0, 0], [0.22, 0.05], [0.36, 0.4], [0.5, 1], [0.64, 0.4], [0.78, 0.05], [1, 0]]);
-      first.pen.stroke(path);
-    });
-    first.pen.setTransform(1, 0, 0, 1, 0, 0);
-    const stretch = (from, to) => to.drawImage(from.canvas, 0, 0, to.canvas.width, to.canvas.height);
-    for (let i = 1; i < haze.length; i++) stretch(haze[i - 1].pen, haze[i].pen);
-    // The sharpest copy is left out, or the outlines would come back.
-    for (let i = haze.length - 1; i > 1; i--) stretch(haze[i].pen, haze[i - 1].pen);
-    first.pen.clearRect(0, 0, first.pen.canvas.width, first.pen.canvas.height);
-    stretch(haze[1].pen, first.pen);
-    pen.globalAlpha = Math.min(1, strength * 0.62);
-    pen.drawImage(first.pen.canvas, 0, 0, w, h);
   }
 
   function resize(canvas, w, h) {
@@ -149,9 +122,9 @@
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
   }
 
-  function fade(context, w, colour, stops) {
-    const gradient = context.createLinearGradient(0, 0, w, 0);
-    for (const [at, alpha] of stops) gradient.addColorStop(at, `rgba(${colour},${alpha})`);
+  function fade(w, colour, stops) {
+    const gradient = pen.createLinearGradient(0, 0, w, 0);
+    for (const [at, alpha] of stops) gradient.addColorStop(at, `rgba(${colour},${alpha.toFixed(3)})`);
     return gradient;
   }
 
