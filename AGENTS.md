@@ -17,6 +17,8 @@ Sources/DitoKit/Services/  mic, speech, typing, shortcuts, and the protocols the
 Sources/DitoKit/Features/  one folder per feature: its store and its views
 Sources/DitoKit/Shared/    Theme (design tokens) and small controls
 docs/                      read on demand
+site/                      the web page: plain HTML, CSS and JavaScript, no build step
+scripts/draw-icon.py       draws the logo; Resources/AppIcon.icns is made from Resources/icon.svg
 ```
 
 ## Always

@@ -1,0 +1,60 @@
+:root { color-scheme: dark; --dim: #a3a3a3; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: #000; color: #fafafa; font: 17px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", sans-serif; overflow-x: clip; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid #5cd6ff; outline-offset: 3px; border-radius: 6px; }
+kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 42px; padding: 0 13px; border: 1px solid #3a3a3a; border-bottom-width: 3px; border-radius: 10px; background: #1c1c1f; font: 600 15px/1 inherit; font-family: inherit; }
+
+/* The page starts inside the notch. notch.js zooms out of it as you scroll. */
+#stage { height: 100svh; min-height: 640px; }
+.js #stage { height: 400vh; }
+#view { position: sticky; top: 0; height: 100svh; min-height: 640px; overflow: hidden; }
+.js #view { min-height: 0; }
+#notch { position: absolute; top: 0; left: 50%; width: 100%; height: 100%; transform: translateX(-50%); overflow: hidden; background: #000; }
+#light { position: absolute; inset: 0; width: 100%; height: 100%; }
+#words { position: absolute; left: 6%; right: 6%; bottom: 12%; margin: 0; text-align: center; line-height: 1.4; opacity: 0; }
+
+#hero { position: absolute; top: 0; left: 50%; width: 100vw; height: 100%; transform: translateX(-50%); display: flex; flex-direction: column; }
+#hero header, footer { display: flex; justify-content: space-between; align-items: center; padding: 18px max(5vw, 20px); }
+#hero header a { display: inline-flex; align-items: center; gap: 11px; min-height: 44px; }
+.brand { font-size: 19px; font-weight: 600; text-decoration: none; }
+.middle { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 0 20px; text-align: center; }
+h1 { margin: 0; font-size: clamp(44px, 8.4vw, min(112px, 15vh)); line-height: 1; letter-spacing: -.05em; }
+#slot { width: 100%; height: clamp(110px, 26vh, 230px); }
+.middle p { margin: 0; max-width: 500px; font-size: 19px; line-height: 1.45; color: #b4b4ba; text-wrap: balance; }
+.download { display: inline-flex; align-items: center; height: 52px; margin-top: 6px; padding: 0 28px; border-radius: 26px; background: #1f5cff; color: #fff; font-weight: 600; text-decoration: none; transition: background .2s; }
+.download:hover { background: #3b70ff; }
+small { font-size: 15px; color: var(--dim); }
+.keys { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px clamp(24px, 7vw, 96px); margin: 0; padding: 22px 20px; border-top: 1px solid #262626; list-style: none; }
+.keys li { display: flex; align-items: center; gap: 6px; }
+.keys li kbd:last-of-type { margin-right: 8px; }
+
+.caption { position: absolute; left: 0; right: 0; margin: 0; padding: 0 16px; text-align: center; font-size: clamp(24px, 3.6vw, 42px); line-height: 1.2; font-weight: 700; letter-spacing: -.03em; opacity: 0; }
+.caption kbd { font-size: .55em; letter-spacing: 0; vertical-align: .2em; }
+#mac { position: absolute; left: 50%; transform-origin: 50% 0; visibility: hidden; will-change: transform; }
+.js #mac { visibility: visible; }
+
+#screen { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 1.4em; }
+#mac::before { content: ""; position: absolute; inset: -.9em; border-radius: 2.2em; background: #000; box-shadow: 0 0 0 .16em #3d3d42; }
+#screen svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#menubar { position: absolute; inset: 0 0 auto; height: 2.2em; display: flex; align-items: center; gap: 1.4em; padding-left: 1.8em; background: #fff6; color: #09090b; font-size: 1em; }
+#letter { position: absolute; left: 21%; right: 21%; top: 46%; height: 41%; border-radius: 1em; background: #fff; color: #09090b; box-shadow: 0 1.4em 3.4em #0005; font-size: 1.12em; }
+#letter div { display: flex; gap: .5em; padding: .9em 1em; border-bottom: 1px solid #e4e4e7; }
+#letter i { width: .8em; height: .8em; border-radius: 50%; background: #ff5f57; }
+#letter i:nth-child(2) { background: #febc2e; } #letter i:nth-child(3) { background: #28c840; }
+#letter p { margin: 1em 1.4em 0; line-height: 1.45; }
+#letter em { display: inline-block; width: 2px; height: 1.1em; margin-left: 1px; background: #09090b; vertical-align: -.18em; }
+
+section { max-width: 1040px; margin: 0 auto; padding: 64px max(5vw, 20px); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 20px 64px; }
+section + section { border-top: 1px solid #262626; }
+h2 { margin: 0; font-size: clamp(30px, 4vw, 44px); line-height: 1.08; letter-spacing: -.035em; text-wrap: balance; }
+section p { margin: 0; font-size: 18px; line-height: 1.55; color: #b4b4ba; }
+ol { margin: 0; padding-left: 1.3em; display: grid; gap: 13px; }
+footer { border-top: 1px solid #262626; font-size: 15px; color: var(--dim); }
+footer a { display: inline-flex; align-items: center; min-height: 44px; }
+
+@media (max-width: 700px), (max-height: 760px) {
+  .keys li { font-size: 15px; gap: 5px; } .keys { gap: 10px 22px; padding: 14px 12px; }
+  .keys kbd { min-width: 34px; height: 34px; padding: 0 9px; font-size: 13px; border-radius: 8px; }
+  .middle { gap: 12px; } .middle p { font-size: 17px; }
+}
