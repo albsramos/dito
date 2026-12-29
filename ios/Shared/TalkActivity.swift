@@ -7,8 +7,9 @@ struct TalkActivity: ActivityAttributes {
 
     /// How often the island gets a new wave.
     static let updateSeconds = 0.5
-    /// More often while the wave flies, because it moves so far.
-    static let flightUpdateSeconds = 0.1
+    /// A little more often while the wave flies, because it moves so far. iOS slides from one to the next,
+    /// and skips them all when they come much faster than this.
+    static let flightUpdateSeconds = 0.4
 
     struct ContentState: Codable, Hashable {
         var step = Step.listening

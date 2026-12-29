@@ -38,7 +38,8 @@ private struct Expanded: View {
                 }
             } else {
                 Group {
-                    if state.isFlying { Flight(state: state) } else { Wave(state: state) }
+                    // The same view before and during the flight, or iOS couldn't slide from one to the other.
+                    if state.isSettled { Wave(state: state) } else { Flight(state: state) }
                 }
                 .transition(.identity)
                 .frame(height: 44)

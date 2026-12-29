@@ -16,7 +16,7 @@ final class IslandController {
     /// No updates until then: one that arrives while the island opens by itself closes it again.
     private var quietUntil = Date.distantPast
     private var quietSeconds = 2.0
-    private var flightSeconds = 1.4
+    private var flightSeconds = 1.6
     private var wave: Task<Void, Never>?
     /// Updates go out one after the other, so an old one can't arrive last.
     private var updates: Task<Void, Never>?

@@ -42,7 +42,7 @@ other_app; sleep 3; picture phone-island
 open_scene island; sleep 4
 film island 12 top other_app
 # The same in slow motion, because the simulator skips most of a fast flight.
-SIMCTL_CHILD_DITO_FLIGHT=3.5 open_scene island; sleep 4
+SIMCTL_CHILD_DITO_FLIGHT=2.8 open_scene island; sleep 4
 film island-slow 12 top other_app
 
 # What Dito and iOS said about the island.
