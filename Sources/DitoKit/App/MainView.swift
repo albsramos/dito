@@ -54,7 +54,7 @@ struct MainView: View {
 
     @ViewBuilder private var page: some View {
         switch state.page {
-        case .history: HistoryView(store: history, shortcutTitle: shortcuts.shortcut.title, onCopy: onCopy)
+        case .history: HistoryView(store: history, shortcut: shortcuts.shortcut, onCopy: onCopy)
         case .settings: SettingsView(store: models, shortcuts: shortcuts)
         }
     }

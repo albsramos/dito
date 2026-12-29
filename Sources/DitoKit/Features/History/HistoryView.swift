@@ -2,7 +2,7 @@ import SwiftUI
 
 struct HistoryView: View {
     let store: HistoryStore
-    let shortcutTitle: String
+    let shortcut: Shortcut
     let onCopy: (String) -> Void
     @State private var query = ""
 
@@ -18,7 +18,7 @@ struct HistoryView: View {
                     .padding(.horizontal, 22)
             }
             if matches.isEmpty {
-                Text(query.isEmpty ? "Nothing here yet. Press \(shortcutTitle) and talk." : "Nothing matches that search.")
+                Text(query.isEmpty ? "Nothing here yet. Press \(shortcut.keys.joined(separator: " ")) and talk." : "Nothing matches that search.")
                     .font(.system(size: 14))
                     .foregroundStyle(Theme.secondaryText)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

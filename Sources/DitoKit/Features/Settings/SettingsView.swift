@@ -31,7 +31,7 @@ struct SettingsView: View {
 
                 title("Shortcuts").padding(.top, 26)
                 shortcutRow("Start and finish") { ShortcutRecorder(store: shortcuts) }.padding(.top, 10)
-                shortcutRow("Cancel") { Text("Esc").foregroundStyle(Theme.secondaryText).padding(.trailing, 12) }
+                shortcutRow("Cancel") { KeyCaps(shortcut: .escape) }
                 if let problem = shortcuts.problem { Notice(text: problem).padding(.top, 4) }
 
                 title("Privacy").padding(.top, 26)
