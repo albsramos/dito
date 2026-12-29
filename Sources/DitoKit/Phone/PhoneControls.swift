@@ -1,9 +1,9 @@
 #if os(iOS)
 import SwiftUI
 
-/// The row under your thumb: Talk, which opens into Cancel, Pause and Done, and pops back when they leave.
+/// The row under your thumb: Talk, which slides over and becomes Done while Cancel and Pause drip out of it.
 struct PhoneControls: View {
-    static let height = 56.0
+    static let height = ButtonFlow.height
 
     let store: DictationStore
     @Environment(\.accessibilityReduceMotion) private var isMotionReduced
@@ -11,89 +11,83 @@ struct PhoneControls: View {
     var body: some View {
         GeometryReader { proxy in
             let width = min(Double(proxy.size.width) - 40, 420)
-            let doneWidth = width - (Self.height + 10) * 2
-            ZStack {
-                control("Cancel", x: Self.height / 2 - width / 2) {
-                    store.cancel()
-                } label: {
-                    icon("xmark")
-                }
-                control(isPaused ? "Resume" : "Pause", x: Self.height * 1.5 + 10 - width / 2) {
-                    isPaused ? store.resume() : store.pause()
-                } label: {
-                    icon(isPaused ? "play.fill" : "pause.fill")
-                }
-                .disabled(isFinishing)
-                control("Done", x: width / 2 - doneWidth / 2) {
-                    Task { await store.finish() }
-                } label: {
-                    pill(isFinishing ? "Finishing" : "Done", width: isOpen || isMotionReduced ? doneWidth : Self.height)
-                        .opacity(isFinishing ? 0.6 : 1)
-                }
-                .disabled(isFinishing)
-                talk
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            PhoneButtons(store: store, isOpen: isOpen, width: width, progress: isOpen ? 1 : 0)
+                .frame(width: width, height: Self.height)
+                // The curves are in `ButtonFlow`, so time itself runs evenly.
+                .animation(isMotionReduced ? nil : .linear(duration: isOpen ? 1 : 0.7), value: isOpen)
+                .frame(maxWidth: .infinity)
         }
         .frame(height: Self.height)
         .environment(\.colorScheme, .dark)
     }
 
     private var isOpen: Bool { store.phase.isActive || store.phase == .finishing }
+}
+
+private struct PhoneButtons: View, Animatable {
+    let store: DictationStore
+    let isOpen: Bool
+    let width: Double
+    var progress: Double
+
+    nonisolated var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    var body: some View {
+        let flow = ButtonFlow(progress: progress, width: width)
+        ZStack(alignment: .topLeading) {
+            ButtonLiquid(flow: flow, progress: progress)
+            icon("Cancel", "xmark", at: flow.cancel) { store.cancel() }
+            icon(isPaused ? "Resume" : "Pause", isPaused ? "play.fill" : "pause.fill", at: flow.pause) {
+                isPaused ? store.resume() : store.pause()
+            }
+            .disabled(isFinishing)
+            main(flow)
+        }
+    }
+
     private var isPaused: Bool { store.phase == .paused }
     private var isFinishing: Bool { store.phase == .finishing }
 
-    private var talk: some View {
+    private func main(_ flow: ButtonFlow) -> some View {
         Button {
-            Task { await store.start() }
+            Task { isOpen ? await store.finish() : await store.start() }
         } label: {
-            pill("Talk", systemImage: "waveform", width: 168)
+            ZStack {
+                Label("Talk", systemImage: "waveform").opacity(flow.talkOpacity)
+                Text(isFinishing ? "Finishing" : "Done").opacity(flow.doneOpacity * (isFinishing ? 0.6 : 1))
+            }
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: flow.main.width, height: flow.main.height)
+            .contentShape(.capsule)
         }
         .buttonStyle(.plain)
-        .scaleEffect(isOpen && !isMotionReduced ? 0.7 : 1)
-        .opacity(isOpen ? 0 : 1)
-        // Waits for the others to leave, then pops up.
-        .animation(isOpen ? .easeOut(duration: 0.15) : .spring(duration: 0.45, bounce: 0.45).delay(0.17), value: isOpen)
-        .allowsHitTesting(!isOpen)
-        .accessibilityHidden(isOpen)
+        .disabled(isFinishing)
+        .accessibilityLabel(isOpen ? (isFinishing ? "Finishing" : "Done") : "Talk")
+        .offset(x: flow.main.minX)
     }
 
-    /// Starts behind Talk, in the middle, and slides out to its own place.
-    private func control(
-        _ title: String, x: Double, action: @escaping () -> Void, @ViewBuilder label: () -> some View
+    private func icon(
+        _ title: String, _ systemImage: String, at drop: ButtonFlow.Drop, action: @escaping () -> Void
     ) -> some View {
-        Button(action: action, label: label)
-            .buttonStyle(.plain)
-            .accessibilityLabel(title)
-            .scaleEffect(isOpen || isMotionReduced ? 1 : 0.4)
-            .opacity(isOpen ? 1 : 0)
-            .offset(x: isOpen || isMotionReduced ? x : 0)
-            .animation(isOpen ? .spring(duration: 0.5, bounce: 0.25) : .easeIn(duration: 0.2), value: isOpen)
-            .allowsHitTesting(isOpen)
-            .accessibilityHidden(!isOpen)
-    }
-
-    private func icon(_ name: String) -> some View {
-        Image(systemName: name)
-            .font(.system(size: 18, weight: .semibold))
-            .contentTransition(.symbolEffect(.replace))
-            .foregroundStyle(Theme.Notch.text)
-            .frame(width: Self.height, height: Self.height)
-            .background(Theme.Notch.selected, in: .circle)
-            .contentShape(.circle)
-    }
-
-    private func pill(_ title: String, systemImage: String? = nil, width: Double) -> some View {
-        HStack(spacing: 8) {
-            if let systemImage { Image(systemName: systemImage) }
-            Text(title).lineLimit(1).fixedSize()
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 18, weight: .semibold))
+                .contentTransition(.symbolEffect(.replace))
+                .foregroundStyle(Theme.Notch.text)
+                .frame(width: ButtonFlow.height, height: ButtonFlow.height)
+                .contentShape(.circle)
         }
-        .font(.system(size: 17, weight: .semibold))
-        .foregroundStyle(.white)
-        .frame(width: width, height: Self.height)
-        .background(Theme.accent, in: .capsule)
-        .clipShape(.capsule)
-        .contentShape(.capsule)
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .scaleEffect(0.4 + 0.6 * drop.iconOpacity)
+        .opacity(drop.iconOpacity)
+        .offset(x: drop.center.x - ButtonFlow.height / 2, y: drop.center.y - ButtonFlow.height / 2)
+        .allowsHitTesting(isOpen)
+        .accessibilityHidden(!isOpen)
     }
 }
 #endif
