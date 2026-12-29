@@ -30,8 +30,9 @@ struct RippleView: View {
         let left = 8.0
         let width = size.width - 16
         context.blendMode = .plusLighter
+        let strength = min(1, loudness * 7)
 
-        for (index, color) in Theme.Notch.ripple.enumerated() {
+        let threads = Theme.Notch.ripple.enumerated().map { index, color in
             let k = Double(index)
             var path = Path()
             for step in 0...110 {
@@ -41,13 +42,28 @@ struct RippleView: View {
                 let point = CGPoint(x: left + width * u, y: centre + envelope * loudness * room * 31 * wave)
                 step == 0 ? path.move(to: point) : path.addLine(to: point)
             }
-            let shading = GraphicsContext.Shading.linearGradient(
-                Gradient(colors: [color.opacity(0), color, color.opacity(0)]),
+            return (path: path, color: color)
+        }
+
+        func shading(_ color: Color, _ stops: [(at: Double, opacity: Double)]) -> GraphicsContext.Shading {
+            .linearGradient(
+                Gradient(stops: stops.map { Gradient.Stop(color: color.opacity($0.opacity), location: $0.at) }),
                 startPoint: CGPoint(x: left, y: 0), endPoint: CGPoint(x: left + width, y: 0))
-            for (lineWidth, opacity) in [(16.0, 0.07), (7.0, 0.16), (2.0, 0.95)] {
-                context.opacity = opacity * min(1, loudness * 7)
-                context.stroke(path, with: shading, lineWidth: lineWidth)
+        }
+
+        // A soft glow, strongest in the middle and louder with your voice.
+        context.opacity = strength * (0.45 + 0.55 * loudness)
+        context.drawLayer { glow in
+            glow.addFilter(.blur(radius: 7))
+            glow.blendMode = .plusLighter
+            for thread in threads {
+                let light = shading(thread.color, [(0, 0), (0.22, 0.05), (0.36, 0.4), (0.5, 1), (0.64, 0.4), (0.78, 0.05), (1, 0)])
+                glow.stroke(thread.path, with: light, lineWidth: 5)
             }
+        }
+        for thread in threads {
+            context.opacity = 0.95 * strength
+            context.stroke(thread.path, with: shading(thread.color, [(0, 0), (0.5, 1), (1, 0)]), lineWidth: 2)
         }
     }
 }

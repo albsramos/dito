@@ -12,7 +12,7 @@ SHOWN = [0, 2, 4]
 
 
 def threads(width, height, left=22.0, shown=SHOWN):
-    defs = lines = ""
+    defs = lines = glow = ""
     span = 256 - 2 * left
     for k in shown:
         colour = THREADS[k]
@@ -25,9 +25,17 @@ def threads(width, height, left=22.0, shown=SHOWN):
             f'<linearGradient id="t{k}" gradientUnits="userSpaceOnUse" x1="{left}" y1="0" x2="{256 - left}" y2="0">'
             f'<stop offset="0" stop-color="{colour}" stop-opacity="0"/><stop offset=".22" stop-color="{colour}"/>'
             f'<stop offset=".78" stop-color="{colour}"/><stop offset="1" stop-color="{colour}" stop-opacity="0"/></linearGradient>')
-        for stroke, opacity in ((width * 3.6, 0.1), (width * 2, 0.18), (width, 1)):
-            lines += f'<polyline points="{" ".join(points)}" stroke="url(#t{k})" stroke-width="{stroke:.1f}" opacity="{opacity}"/>'
-    return defs, f'<g fill="none" stroke-linejoin="round" style="mix-blend-mode:screen">{lines}</g>'
+        line = f'<polyline points="{" ".join(points)}" stroke="url(#t{k})" stroke-width="'
+        lines += f'{line}{width}"/>'
+        glow += f'{line}{width * 1.6:.1f}"/>'
+    # The glow is strongest in the middle and gone before the ends.
+    defs += (
+        '<filter id="soft" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="11"/></filter>'
+        '<radialGradient id="near" gradientUnits="userSpaceOnUse" cx="128" cy="128" r="100">'
+        '<stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
+        '<mask id="middle" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="url(#near)"/></mask>')
+    return defs, (
+        f'<g fill="none" stroke-linejoin="round"><g mask="url(#middle)"><g filter="url(#soft)" opacity=".85">{glow}</g></g>{lines}</g>')
 
 
 def svg(view, tile, art):
