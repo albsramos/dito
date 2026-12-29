@@ -54,9 +54,9 @@ struct SettingsView: View {
                 .padding(.top, 6)
 
             title("Updates").padding(.top, 26)
-            UpdateRow(store: updates).padding(.top, 6).id("updates")
+            UpdateRow(store: updates).padding(.top, 6).padding(.bottom, 22).id("updates")
         }
-        .padding(EdgeInsets(top: 18, leading: 22, bottom: 22, trailing: 22))
+        .padding(EdgeInsets(top: 18, leading: 22, bottom: 0, trailing: 22))
     }
 
     private func title(_ text: String) -> some View {
