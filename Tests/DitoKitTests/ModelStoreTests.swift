@@ -40,4 +40,21 @@ struct ModelStoreTests {
         store.remove(.parakeetV2)
         #expect(store.installed == [.parakeetV2])
     }
+
+    @Test func downloadNeverGoesBackwards() {
+        #expect(ModelDownload.downloading(0.6).advanced(to: .downloading(0.4)) == .downloading(0.6))
+        #expect(ModelDownload.downloading(1).advanced(to: .preparing) == .preparing)
+        #expect(ModelDownload.preparing.advanced(to: .downloading(0.5)) == .preparing)
+    }
+
+    @Test func showsWhenAModelIsBeingPrepared() async throws {
+        let manager = FakeModelManager(steps: [.downloading(1), .preparing], duration: .milliseconds(200))
+        let store = ModelStore(manager: manager, defaults: temporaryDefaults())
+        let download = Task { await store.download(.parakeetV2) }
+        try await Task.sleep(for: .milliseconds(80))
+        #expect(store.downloads[.parakeetV2] == .preparing)
+        await download.value
+        #expect(store.isReady)
+        #expect(store.downloads.isEmpty)
+    }
 }

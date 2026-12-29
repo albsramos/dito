@@ -3,12 +3,18 @@ import Foundation
 
 final class FakeRecorder: AudioRecording {
     var isAllowed = true
+    var isResumeFailing = false
     var recorded = [Float](repeating: 0.1, count: 16_000)
     private(set) var isRunning = false
     var level: Float { isRunning ? 0.7 : 0 }
 
     func requestPermission() async -> Bool { isAllowed }
     func start() throws { isRunning = true }
+    func pause() { isRunning = false }
+    func resume() throws {
+        if isResumeFailing { throw MicRecorder.Failure.noMicrophone }
+        isRunning = true
+    }
     func samples() -> [Float] { recorded }
     func stop() -> [Float] {
         isRunning = false
@@ -35,15 +41,20 @@ final class FakeInserter: TextInserting {
         inserted.append(text)
         return result
     }
-    func copy(_ text: String) {}
+    private(set) var copied: [String] = []
+    func copy(_ text: String) { copied.append(text) }
 }
 
 struct FakeModelManager: SpeechModelManaging {
     var installed: Set<SpeechModel> = []
     var isFailing = false
+    var steps: [ModelDownload] = []
+    var duration = Duration.zero
     func isInstalled(_ model: SpeechModel) -> Bool { installed.contains(model) }
     func isSupported(_ model: SpeechModel) -> Bool { true }
-    func download(_ model: SpeechModel, onProgress: @escaping @Sendable (Double) -> Void) async throws {
+    func download(_ model: SpeechModel, onProgress: @escaping @Sendable (ModelDownload) -> Void) async throws {
+        steps.forEach(onProgress)
+        try await Task.sleep(for: duration)
         if isFailing { throw URLError(.notConnectedToInternet) }
     }
     func remove(_ model: SpeechModel) throws {}

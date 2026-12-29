@@ -8,8 +8,7 @@ public final class ModelStore {
     public private(set) var language: SpokenLanguage
     public private(set) var defaultModel: SpeechModel?
     public private(set) var installed: Set<SpeechModel> = []
-    /// Download progress from 0 to 1.
-    public private(set) var downloads: [SpeechModel: Double] = [:]
+    public private(set) var downloads: [SpeechModel: ModelDownload] = [:]
     public private(set) var errorMessage: String?
 
     @ObservationIgnored private let manager: any SpeechModelManaging
@@ -49,12 +48,12 @@ public final class ModelStore {
     public func download(_ model: SpeechModel) async {
         guard downloads[model] == nil, !installed.contains(model) else { return }
         errorMessage = nil
-        downloads[model] = 0
+        downloads[model] = .downloading(0)
         do {
-            try await manager.download(model) { fraction in
+            try await manager.download(model) { step in
                 Task { @MainActor [weak self] in
                     guard let self, let current = self.downloads[model] else { return }
-                    self.downloads[model] = max(current, fraction)
+                    self.downloads[model] = current.advanced(to: step)
                 }
             }
             installed.insert(model)

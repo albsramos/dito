@@ -3,6 +3,7 @@
 Talk, and it's typed. Dito is a dictation app for macOS that lives in the notch and works offline.
 
 - **Option + Space** starts and finishes, **Esc** cancels. You can change the shortcut in Settings.
+- **Pause** keeps the notch open, so you can copy the words, carry on, or click away to put them in history.
 - **Dictate** pastes where you were typing when you started, even if you've switched apps since. **Note** only saves to history.
 - Everything you say is kept in a searchable history on your Mac.
 - Speech is transcribed on your Mac. Dito only goes online to download a speech model.

@@ -92,4 +92,65 @@ struct DictationStoreTests {
         #expect(isSetupShown)
         #expect(store.phase == .idle)
     }
+
+    @Test func pausingKeepsTheNotchOpenAndResumes() async {
+        let store = makeStore()
+        await store.start()
+        store.pause()
+        #expect(store.phase == .paused)
+        #expect(!recorder.isRunning)
+        store.resume()
+        #expect(store.phase == .listening)
+        #expect(recorder.isRunning)
+        await store.finish()
+        #expect(inserter.inserted == ["hello there"])
+    }
+
+    @Test func theLastWordsArriveAfterPausing() async throws {
+        let store = makeStore()
+        await store.start()
+        try await Task.sleep(for: .milliseconds(100))
+        store.pause()
+        // Too short to be worth a pass while talking.
+        recorder.recorded += [Float](repeating: 0.1, count: 100)
+        await transcriber.set(.success("hello there again"))
+        try await Task.sleep(for: .milliseconds(100))
+        store.copy()
+        #expect(inserter.copied == ["hello there again"])
+        store.cancel()
+    }
+
+    @Test func shortcutFinishesAPausedDictation() async {
+        let store = makeStore()
+        await store.start()
+        store.pause()
+        await store.toggle()
+        #expect(inserter.inserted == ["hello there"])
+    }
+
+    @Test func clickingAwayWhilePausedSavesWithoutTyping() async {
+        let store = makeStore()
+        await store.start()
+        await store.putAway()
+        #expect(store.phase == .listening)
+        store.pause()
+        await store.putAway()
+        #expect(store.phase == .idle)
+        #expect(inserter.inserted.isEmpty)
+        #expect(history.items.map(\.text) == ["hello there"])
+    }
+
+    @Test func losingTheMicWhilePausedKeepsTheWords() async throws {
+        recorder.isResumeFailing = true
+        let store = makeStore()
+        var phases: [DictationPhase] = []
+        store.onPhaseChange = { phases.append($0) }
+        await store.start()
+        try await Task.sleep(for: .milliseconds(100))
+        store.pause()
+        store.resume()
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(phases.contains(.failed(message: "Microphone lost. Saved to history")))
+        #expect(history.items.map(\.text) == ["hello there"])
+    }
 }

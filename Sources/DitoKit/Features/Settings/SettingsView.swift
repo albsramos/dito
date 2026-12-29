@@ -84,6 +84,18 @@ private struct ModelRow: View {
     let model: SpeechModel
 
     var body: some View {
+        VStack(spacing: 10) {
+            details
+            if let download = store.downloads[model] {
+                ThinProgressBar(fraction: download.fraction, isBusy: download == .preparing).transition(.opacity)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .animation(.smooth(duration: 0.35), value: store.downloads[model] != nil)
+    }
+
+    private var details: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 8) {
@@ -101,13 +113,11 @@ private struct ModelRow: View {
             Spacer()
             action
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
     }
 
     @ViewBuilder private var action: some View {
-        if let progress = store.downloads[model] {
-            Text("Downloading \(Int(progress * 100))%")
+        if let download = store.downloads[model] {
+            Text(download.title)
                 .font(.system(size: 13).monospacedDigit())
                 .foregroundStyle(Theme.secondaryText)
         } else if model == store.defaultModel {

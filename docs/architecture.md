@@ -16,11 +16,13 @@
 
 `DictationStore` moves through `DictationPhase`, and the notch draws itself from it:
 
-`idle → waking → listening → finishing → finished → idle`
+`idle → waking → listening ⇄ paused → finishing → finished → idle`
 
 - **waking:** the mic is already on while the light appears, so the first word isn't lost.
 - **listening:** the whole recording is transcribed again every 350 ms for the live words. Parts that can't change
   any more are reused, so long recordings stay fast.
+- **paused:** the mic is off and the notch stays open. Clicking away closes it and saves the words to history without
+  typing them. While listening, clicking away does nothing, so you can switch apps as you talk.
 - **finishing:** one last pass over the full recording makes the final text.
 
 Every start and cancel raises `session`. After each `await`, compare it before changing anything, or a slow
@@ -41,3 +43,6 @@ focus. Don't turn on `AXManualAccessibility` to get around that: it puts VS Code
 ## Speech models
 
 Always load with `AsrModels.loadLocal`. FluidAudio's other loaders may go online.
+
+`AsrModels.download` also loads the model, which takes seconds the first time. Its progress counts the download as the first
+half and restarts for every part, so `FluidModelManager` turns it into `ModelDownload`: downloading, then preparing.

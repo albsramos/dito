@@ -47,8 +47,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
 
     private func phaseChanged(to phase: DictationPhase) {
         notch?.update(for: phase)
-        // Esc belongs to other apps unless you're talking.
-        if phase.isRecording {
+        // Esc belongs to other apps unless there's a dictation to cancel.
+        if phase.isActive {
             if cancelKey == nil { cancelKey = HotKey(.escape) { [weak self] in self?.dictation.cancel() } }
         } else {
             cancelKey?.unregister()

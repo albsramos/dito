@@ -26,12 +26,24 @@ struct SnapshotTests {
         }
         let fresh = ModelStore(manager: FakeModelManager(), defaults: temporaryDefaults())
         try await save(WelcomeView(store: fresh).background(Theme.background), "welcome", size: CGSize(width: 760, height: 560), scheme: .light)
+        for (name, step) in [("welcome-downloading", ModelDownload.downloading(0.42)), ("welcome-preparing", .preparing)] {
+            let store = ModelStore(manager: FakeModelManager(steps: [step], duration: .seconds(3)), defaults: temporaryDefaults())
+            let download = Task { await store.download(.parakeetV2) }
+            try await save(WelcomeView(store: store).background(Theme.background), name, size: CGSize(width: 760, height: 560), scheme: .light)
+            await download.value
+        }
     }
+
+    private static let speech = """
+        okay so next can you look at the export, because the file names are wrong when there are two presets with the \
+        same name, and while you're there check that the progress window closes by itself, then send me a short note \
+        about what changed so I can tell the others before the end of the day
+        """
 
     @Test func notch() async throws {
         let layout = NotchLayout(notch: CGSize(width: 200, height: 34), hasNotch: true)
         let store = DictationStore(
-            recorder: FakeRecorder(), transcriber: FakeTranscriber(.success("okay so next can you look at the export")),
+            recorder: FakeRecorder(), transcriber: FakeTranscriber(.success(Self.speech)),
             inserter: FakeInserter(),
             models: ModelStore(manager: FakeModelManager(installed: [.parakeetV2]), defaults: temporaryDefaults()),
             history: HistoryStore(file: temporaryFile()),
@@ -45,9 +57,13 @@ struct SnapshotTests {
         try capture(window, "notch-2-opening")
         try await Task.sleep(for: .milliseconds(1200))
         try capture(window, "notch-3-listening")
+        store.pause()
+        try await Task.sleep(for: .milliseconds(900))
+        try capture(window, "notch-4-paused")
+        store.resume()
         let finish = Task { await store.finish() }
         try await Task.sleep(for: .milliseconds(1000))
-        try capture(window, "notch-4-done")
+        try capture(window, "notch-5-done")
         await finish.value
     }
 

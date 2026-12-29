@@ -6,7 +6,7 @@ struct WelcomeView: View {
     @State private var picked: SpeechModel?
 
     private var selection: SpeechModel { picked ?? store.suggested }
-    private var progress: Double? { store.downloads[selection] }
+    private var download: ModelDownload? { store.downloads[selection] }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -36,14 +36,16 @@ struct WelcomeView: View {
             }
             .padding(.top, 18)
             if let error = store.errorMessage { Notice(text: error).padding(.top, 12) }
-            Button(progress.map { "Downloading \(Int($0 * 100))%" } ?? "Download and continue") {
+            Button(download?.title ?? "Download and continue") {
                 Task { await store.download(selection) }
             }
             .buttonStyle(PrimaryButtonStyle())
             .monospacedDigit()
             .padding(.top, 22)
+            if let download { DownloadStatus(download: download, size: selection.downloadSize).padding(.top, 14).transition(.opacity) }
         }
-        .disabled(progress != nil)
+        .animation(.smooth(duration: 0.35), value: download != nil)
+        .disabled(download != nil)
         .padding(32)
         .frame(width: 560)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -53,6 +55,20 @@ struct WelcomeView: View {
     private var choices: [SpeechModel] {
         let usable = store.available.filter { $0.understands(store.language) }
         return usable.filter { $0 == store.suggested } + usable.filter { $0 != store.suggested }
+    }
+}
+
+private struct DownloadStatus: View {
+    let download: ModelDownload
+    let size: String
+
+    var body: some View {
+        VStack(spacing: 8) {
+            ThinProgressBar(fraction: download.fraction, isBusy: download == .preparing)
+            Text(download == .preparing ? "Setting it up for this Mac. This takes a few seconds." : size)
+                .font(.system(size: 13))
+                .foregroundStyle(Theme.secondaryText)
+        }
     }
 }
 

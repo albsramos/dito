@@ -41,10 +41,12 @@ struct MainView: View {
                     Theme.rule.frame(width: 1)
                     page.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                .transition(.opacity)
             } else {
-                WelcomeView(store: models)
+                WelcomeView(store: models).transition(.opacity)
             }
         }
+        .animation(.smooth(duration: 0.4), value: models.isReady)
         .background(Theme.background)
         .ignoresSafeArea()
         .preferredColorScheme(state.chosenScheme)
