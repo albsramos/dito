@@ -9,6 +9,7 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$products/Dito" "$app/Contents/MacOS/"
 cp Resources/Info.plist "$app/Contents/"
+cp Resources/AppIcon.icns "$app/Contents/Resources/"
 for bundle in "$products"/*.bundle; do
   if [ -e "$bundle" ]; then cp -R "$bundle" "$app/Contents/Resources/"; fi
 done

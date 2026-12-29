@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dito, dictation for your Mac</title>
+<meta name="description" content="Talk, and it's typed. Dictation that lives in your Mac's notch and works offline.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <div id="stage">
+    <div id="view">
+      <p class="caption" id="say-start">Press <kbd>⌥</kbd> <kbd>Space</kbd> and talk</p>
+      <p class="caption" id="say-end">Press it again, and it’s typed</p>
+
+      <div id="mac" aria-hidden="true">
+        <div id="screen">
+          <svg viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice"><rect width="1200" height="760" fill="#FFF0D7"/><circle cx="930" cy="250" r="96" fill="#FF6B4A"/><path fill="#FFBE5C" d="M0 300C170 190 370 240 560 330s420-40 640 10v420H0z"/><path fill="#FF8496" d="M0 430c190-130 380 60 610-20s400-120 590 10v340H0z"/><path fill="#FF6B4A" d="M0 570c240-130 420 30 640-20s380-100 560 0v210H0z"/><path fill="#A92F3F" d="M0 680c260-90 500 20 720-20s330-50 480 0v100H0z"/></svg>
+          <div id="menubar"><b>Mail</b><span>File</span><span>Edit</span><span>View</span></div>
+          <div id="letter"><div><i></i><i></i><i></i></div><p>Hi Sam,</p><p><span id="typed"></span><em></em></p></div>
+        </div>
+      </div>
+
+      <div id="notch">
+        <canvas id="light" aria-hidden="true"></canvas>
+        <p id="words" aria-hidden="true"></p>
+        <div id="hero">
+          <header><a class="brand" href="#top"><img src="icon.svg" alt="" width="34" height="34">Dito</a><a href="https://github.com/albsramos/dito">GitHub</a></header>
+          <div class="middle">
+            <h1>Talk, and it’s typed.</h1>
+            <div id="slot"></div>
+            <p>Dictation that lives in your Mac’s notch. It works offline, in any app, and your voice never leaves your Mac.</p>
+            <a class="download" href="https://github.com/albsramos/dito/releases/latest/download/Dito.zip">Download for Mac</a>
+            <small>Apple chip, macOS 14 or later</small>
+          </div>
+          <ul class="keys">
+            <li><kbd>⌥</kbd><kbd>Space</kbd>Start talking</li>
+            <li><kbd>⌥</kbd><kbd>Space</kbd>Finish and paste</li>
+            <li><kbd>Esc</kbd>Cancel</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <h2>Your voice never leaves your Mac</h2>
+    <p>Speech is turned into text on your Mac, and the audio is never saved. Dito only goes online to download the speech model you choose. It understands English, Portuguese, Spanish, French, German and Italian.</p>
+  </section>
+  <section>
+    <h2>Opening it the first time</h2>
+    <ol>
+      <li>Unzip Dito and drag it to Applications.</li>
+      <li>Open it. macOS will say it can’t check the app.</li>
+      <li>Go to System Settings, Privacy &amp; Security, and choose Open Anyway.</li>
+      <li>Pick a speech model, then allow the microphone and Accessibility.</li>
+    </ol>
+  </section>
+</main>
+<footer><span>Dito</span><a href="https://github.com/albsramos/dito">GitHub</a></footer>
+<script src="notch.js"></script>
+</body>
+</html>
