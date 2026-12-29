@@ -15,11 +15,11 @@ struct TalkIsland: Widget {
                 DynamicIslandExpandedRegion(.trailing) { Status(state: state).padding(.trailing, 8) }
                 DynamicIslandExpandedRegion(.bottom) { Expanded(state: state) }
             } compactLeading: {
-                Loop(state: state, size: 25).padding(.leading, 2)
+                SmallWave(state: state, size: 32)
             } compactTrailing: {
                 Status(state: state)
             } minimal: {
-                Loop(state: state, size: 22)
+                SmallWave(state: state, size: 26)
             }
             .keylineTint(Theme.Notch.ripple[0])
         }
