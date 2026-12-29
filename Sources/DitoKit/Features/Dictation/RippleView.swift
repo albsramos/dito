@@ -32,38 +32,41 @@ struct RippleView: View {
         context.blendMode = .plusLighter
         let strength = min(1, loudness * 7)
 
-        let threads = Theme.Notch.ripple.enumerated().map { index, color in
+        for (index, color) in Theme.Notch.ripple.enumerated() {
             let k = Double(index)
+            func swing(_ u: Double) -> Double {
+                pow(sin(.pi * u), 2.2) * sin(u * (10 + k * 2.6) + time * (3.2 + k * 0.7) + k * 1.3)
+            }
+            func shading(_ stops: [Gradient.Stop]) -> GraphicsContext.Shading {
+                .linearGradient(
+                    Gradient(stops: stops),
+                    startPoint: CGPoint(x: left, y: 0), endPoint: CGPoint(x: left + width, y: 0))
+            }
             var path = Path()
             for step in 0...110 {
                 let u = Double(step) / 110
-                let envelope = pow(sin(.pi * u), 2.2)
-                let wave = sin(u * (10 + k * 2.6) + time * (3.2 + k * 0.7) + k * 1.3)
-                let point = CGPoint(x: left + width * u, y: centre + envelope * loudness * room * 31 * wave)
+                let point = CGPoint(x: left + width * u, y: centre + swing(u) * loudness * room * 31)
                 step == 0 ? path.move(to: point) : path.addLine(to: point)
             }
-            return (path: path, color: color)
-        }
 
-        func shading(_ color: Color, _ stops: [(at: Double, opacity: Double)]) -> GraphicsContext.Shading {
-            .linearGradient(
-                Gradient(stops: stops.map { Gradient.Stop(color: color.opacity($0.opacity), location: $0.at) }),
-                startPoint: CGPoint(x: left, y: 0), endPoint: CGPoint(x: left + width, y: 0))
-        }
-
-        // A soft glow, strongest in the middle and louder with your voice.
-        context.opacity = strength * (0.45 + 0.55 * loudness)
-        context.drawLayer { glow in
-            glow.addFilter(.blur(radius: 7))
-            glow.blendMode = .plusLighter
-            for thread in threads {
-                let light = shading(thread.color, [(0, 0), (0.22, 0.05), (0.36, 0.4), (0.5, 1), (0.64, 0.4), (0.78, 0.05), (1, 0)])
-                glow.stroke(thread.path, with: light, lineWidth: 5)
+            // The line glows along its length, most where it swings highest.
+            let glow = shading((0...40).map { step in
+                let u = Double(step) / 40
+                let heat = pow(sin(.pi * u), 2) * (0.25 + 0.75 * pow(swing(u), 2))
+                return Gradient.Stop(color: color.opacity(heat), location: u)
+            })
+            // Many faint layers, each a little wider, so the light falls away with no edge to see.
+            for ring in 1...11 {
+                let ring = Double(ring)
+                context.opacity = 0.13 * pow(1 - ring / 12, 1.6) * strength
+                context.stroke(path, with: glow, lineWidth: 2 + ring * ring * 0.15)
             }
-        }
-        for thread in threads {
-            context.opacity = 0.95 * strength
-            context.stroke(thread.path, with: shading(thread.color, [(0, 0), (0.5, 1), (1, 0)]), lineWidth: 2)
+            context.opacity = 0.9 * strength
+            let line = shading([
+                .init(color: color.opacity(0), location: 0), .init(color: color, location: 0.5),
+                .init(color: color.opacity(0), location: 1)
+            ])
+            context.stroke(path, with: line, lineWidth: 2)
         }
     }
 }
