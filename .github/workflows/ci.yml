@@ -47,3 +47,26 @@ jobs:
           say -o /tmp/speech.aiff "The quick brown fox jumps over the lazy dog."
           dist/Dito.app/Contents/MacOS/Dito --transcribe /tmp/speech.aiff --model redux | tee /tmp/text.txt
           grep -qi "quick brown fox" /tmp/text.txt
+  # A tag such as v0.1.0 becomes a release, once everything above has passed.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: mac
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Dito
+      - run: gh release create "$TAG" Dito.zip --repo "$GITHUB_REPOSITORY" --title "Dito ${TAG#v}" --notes "$NOTES"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          NOTES: |
+            Needs a Mac with an Apple chip and macOS 14 or later.
+
+            1. Unzip Dito and drag it to Applications.
+            2. Open it. macOS can't check who made it yet, so press Done.
+            3. In System Settings, Privacy & Security, press Open Anyway.
+            4. Allow the microphone and Accessibility when Dito asks.
