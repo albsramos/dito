@@ -19,21 +19,25 @@
 
   function measure() {
     const w = view.clientWidth, h = view.clientHeight;
-    const macW = Math.min(1000, w * 0.9, (h - 190) * 1.56), macH = macW / 1.56;
+    const isTall = w / h < 0.85, isShort = h < 500;
+    const spare = isShort ? 116 : 190;
+    document.documentElement.classList.toggle('tall', isTall);
+    const macW = Math.min(1000, w * 0.88, (h - spare) * (isTall ? 0.8 : 1.56));
+    const macH = isTall ? Math.min(h - spare, macW * 1.5) : macW / 1.56;
     const slotBox = slot.getBoundingClientRect(), heroBox = hero.getBoundingClientRect();
     box = {
-      w, h, macW, macH, top: Math.max(110, (h - macH) / 2 + 34),
-      openW: Math.max(macW * 0.46, Math.min(280, macW * 0.84)), openH: Math.max(macW * 0.18, 104),
-      shutW: macW * 0.15, shutH: macW * 0.0225,
+      w, h, macW, macH, top: Math.max(isShort ? 84 : 110, (h - macH) / 2 + 34),
+      openW: isTall ? macW * 0.86 : Math.max(macW * 0.46, Math.min(290, macW * 0.84)), openH: Math.max(macW * (isTall ? 0.36 : 0.18), 104),
+      shutW: macW * (isTall ? 0.28 : 0.15), shutH: macW * (isTall ? 0.05 : 0.0225),
       // The hero is scaled while it fades, so undo that.
       slotY: (slotBox.top + slotBox.height / 2 - heroBox.top) * (h / heroBox.height), slotH: slot.offsetHeight,
     };
     mac.style.width = macW + 'px';
     mac.style.height = macH + 'px';
-    mac.style.fontSize = Math.max(macW / 78, 6.5) + 'px';
-    words.style.fontSize = Math.max(macW * 0.0165, 12.5) + 'px';
-    const cover = Math.max(w / macW, h / macH) * 1.25;
-    box.cover = Math.max(cover, 1.6);
+    mac.style.fontSize = macW / (isTall ? 30 : 78) + 'px';
+    words.style.fontSize = Math.max(macW * (isTall ? 0.034 : 0.0165), 12.5) + 'px';
+    // A tall frame starts just inside the edges, so its sides are never cut off.
+    box.cover = isTall ? w / (macW * 1.09) : Math.max(w / macW, h / macH) * 1.25;
     sayStart.style.top = sayEnd.style.top = Math.max(18, box.top - macW * 0.014 - 78) + 'px';
   }
 
@@ -52,9 +56,10 @@
     const height = zoom(zoom(h, box.openH, out), box.shutH, shut);
 
     mac.style.transform = `translate(-50%, ${y}px) scale(${zoom(box.cover, 1, out)})`;
-    notch.style.top = y + 'px';
+    // One pixel up, so no sky shows between the notch and the bezel.
+    notch.style.top = y - 1 + 'px';
     notch.style.width = width + 'px';
-    notch.style.height = height + 'px';
+    notch.style.height = height + 1 + 'px';
     const radius = mix(mix(0, box.macW * 0.026, between(out, 0, 0.3)), box.macW * 0.009, shut);
     notch.style.borderRadius = `0 0 ${radius}px ${radius}px`;
 
@@ -72,7 +77,7 @@
     sayStart.style.opacity = between(p, 0.5, 0.56) * (1 - between(p, 0.74, 0.78));
     sayEnd.style.opacity = between(p, 0.8, 0.86);
 
-    ripple(now, width, height, mix(box.slotY, box.openH * 0.34, out), zoom(box.slotH * 0.46, box.openH * 0.17, out) * (1 - shut), zoom(1.5, 0.75, out), 1 - shut);
+    ripple(now, width, height + 1, mix(box.slotY, box.openH * 0.34, out), zoom(box.slotH * 0.46, box.openH * 0.17, out) * (1 - shut), zoom(1.5, 0.75, out), 1 - shut);
   }
 
   // The same threads as RippleView in the app.
