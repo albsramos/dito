@@ -121,7 +121,10 @@ struct SnapshotTests {
             store: models, shortcuts: ShortcutStore(defaults: temporaryDefaults()), updates: updates, history: history,
             uninstall: UninstallStore(remover: FakeRemover(), models: models, history: history),
             permissions: PermissionStore(manager: FakePermissions(statuses: [.accessibility: .allowed, .microphone: .allowed])))
-        let window = makeWindow(view.background(Theme.background), size: CGSize(width: 560, height: 960), scheme: .dark)
+        print("move: the Mac reduces motion: \(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)")
+        // Test Macs may reduce motion, and then Dito rightly skips what this films.
+        let moving = view.background(Theme.background).environment(\._accessibilityReduceMotion, false)
+        let window = makeWindow(moving, size: CGSize(width: 560, height: 960), scheme: .dark)
         try await Task.sleep(for: .milliseconds(500))
         try capture(window, "move-1")
         await updates.check()
