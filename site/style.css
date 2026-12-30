@@ -34,9 +34,9 @@ small { font-size: 15px; color: var(--dim); }
 #mac { position: absolute; left: 50%; transform-origin: 50% 0; visibility: hidden; will-change: transform; }
 .js #mac { visibility: visible; }
 
-#screen { position: relative; background: #7fb0b4 url(wallpaper.jpg) 58% 50% / cover; width: 100%; height: 100%; overflow: hidden; border-radius: 1.4em; }
+#screen { position: relative; background: #c4504a url(glow.jpg) 62% 50% / cover; width: 100%; height: 100%; overflow: hidden; border-radius: 1.4em; }
 #mac::before { content: ""; position: absolute; inset: -.9em; border-radius: 2.2em; background: #000; box-shadow: 0 0 0 .16em #3d3d42; }
-#menubar { position: absolute; inset: 0 0 auto; height: 2.2em; display: flex; align-items: center; gap: 1.4em; padding-left: 1.8em; background: #fff6; color: #09090b; font-size: 1em; }
+#menubar { position: absolute; inset: 0 0 auto; height: 2.2em; display: flex; align-items: center; gap: 1.4em; padding-left: 1.8em; background: #0003; color: #fff; font-size: 1em; }
 #letter { position: absolute; left: 21%; right: 21%; top: 59%; height: 33%; border-radius: 1em; background: #fff; color: #09090b; box-shadow: 0 1.4em 3.4em #0005; font-size: 1.12em; }
 #letter div { display: flex; gap: .5em; padding: .9em 1em; border-bottom: 1px solid #e4e4e7; }
 #letter i { width: .8em; height: .8em; border-radius: 50%; background: #ff5f57; }
