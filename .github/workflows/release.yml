@@ -1,0 +1,59 @@
+name: Release
+# Publishing a release on GitHub makes a tag such as v0.1.0. This adds the app to it.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Add the app to this release, such as v0.3.0
+        required: true
+permissions:
+  contents: read
+  actions: read
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+jobs:
+  # Free Macs are rare. If this exact commit already passed, its app is used and no Mac is needed.
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.look.outputs.run }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          commit="$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$TAG" --jq .sha)"
+          plist="$(gh api -H "Accept: application/vnd.github.raw" "repos/$GITHUB_REPOSITORY/contents/Resources/Info.plist?ref=$commit")"
+          run=""
+          # The app must already carry the release's version.
+          if grep -qF "<key>CFBundleShortVersionString</key><string>${TAG#v}</string>" <<< "$plist"; then
+            run="$(./scripts/tested-run.sh "$commit")"
+          fi
+          echo "$TAG is $commit, tested in run: ${run:-none}"
+          if [ -z "$run" ] && [ "$GITHUB_EVENT_NAME" != push ]; then echo "No tested app for $TAG"; exit 1; fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+  build:
+    needs: look
+    if: needs.look.outputs.run == ''
+    uses: ./.github/workflows/ci.yml
+  attach:
+    needs: [look, build]
+    if: ${{ !cancelled() && needs.look.result == 'success' && (needs.look.outputs.run != '' || needs.build.result == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Dito
+          run-id: ${{ needs.look.outputs.run || github.run_id }}
+          github-token: ${{ github.token }}
+      - run: sha256sum Dito.dmg Dito.zip && gh release upload "$TAG" Dito.dmg Dito.zip --repo "$GITHUB_REPOSITORY" --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}

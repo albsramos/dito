@@ -1,7 +1,8 @@
 name: iPhone
 on:
   push:
-    paths: [Sources/**, ios/**, Package.swift, .github/workflows/iphone.yml]
+    # It takes a Mac for 16 minutes, so only when the iPhone app itself changes. Start it by hand after other changes.
+    paths: [Sources/DitoKit/Phone/**, ios/**]
   workflow_dispatch:
 permissions:
   contents: read

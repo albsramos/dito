@@ -44,3 +44,5 @@ scripts/draw-banner.py     draws docs/banner.svg, the moving picture in the READ
 
 `make check`. It needs a Mac with Xcode 26. Without one, push and read the CI result.
 The `iPhone` workflow builds the iPhone app and prints pictures and films of it (`scripts/iphone-pictures.sh`).
+It runs by itself only when the iPhone app's own files change; start it by hand after other changes that could affect it.
+Push the branch, wait for it to pass, then push `main`: a commit that already passed is not built again, and neither is its release.
