@@ -6,6 +6,7 @@ What Dito can reach, what it keeps, and what protects it. Written for anyone dec
 
 - Speech is turned into text on the Mac. Audio is held in memory while you dictate and is never saved or sent.
 - There are no accounts, analytics, crash reports or background connections.
+- Each note in history also keeps at most 24 loudness numbers, to draw its small wave. Nobody can hear anything in them.
 - History is optional. It can be turned off, deleted after a set time, or deleted all at once.
 - Dito isn't signed with an Apple Developer certificate yet, and nobody independent has reviewed it.
 
