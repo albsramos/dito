@@ -57,12 +57,12 @@ public enum SpeechModel: String, CaseIterable, Identifiable, Sendable {
     private var facts: Facts {
         switch self {
         case .parakeetV2: ("Parakeet v2", "Fast, made for English", 470, .english)
-        case .parakeetUltra: ("Parakeet Ultra", "The most accurate across European languages", 630, .european)
-        case .parakeetRedux: ("Parakeet Redux", "Smallest download, a little less accurate", 220, .european)
+        case .parakeetUltra: ("Parakeet Ultra", "The most accurate", 630, .european)
+        case .parakeetRedux: ("Parakeet Redux", "The smallest, a little less accurate", 220, .european)
         case .parakeetUnified: ("Parakeet Unified", "Very accurate, slower on long notes", 610, .english)
         case .barkClean: ("Bark Clean", "Leaves out ums, false starts and repeated words", 450, .english)
         case .phonon2: ("Phonon 2", "The fastest, a little less accurate", 380, .english)
-        case .phonon25: ("Phonon 2.5", "Close to Ultra in a smaller download", 360, .european)
+        case .phonon25: ("Phonon 2.5", "Nearly as accurate as Ultra, half the size", 360, .european)
         case .cohereNano: ("Cohere Nano", "Also knows Arabic and Asian languages", 450, .worldwide)
         }
     }
