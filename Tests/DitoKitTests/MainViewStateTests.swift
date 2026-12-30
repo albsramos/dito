@@ -16,7 +16,7 @@ struct MainViewStateTests {
     @Test func theSidePanelKeepsItsWidth() {
         let defaults = temporaryDefaults()
         let state = MainViewState(defaults: defaults)
-        #expect(state.sidebarWidth == 188 && !state.isSidebarMinimised)
+        #expect(state.sidebarWidth == 208 && !state.isSidebarMinimised)
         state.resizeSidebar(to: 240)
         #expect(MainViewState(defaults: defaults).sidebarWidth == 240)
         state.resizeSidebar(to: 900)

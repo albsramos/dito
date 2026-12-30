@@ -45,6 +45,8 @@ struct SnapshotTests {
             try await save(view, "settings-small-\(scheme)", size: CGSize(width: 480, height: 720), scheme: scheme)
             state.page = .history
             try await save(view, "history-small-\(scheme)", size: CGSize(width: 480, height: 560), scheme: scheme)
+            state.resizeSidebar(to: 170)
+            try await save(view, "history-panel-\(scheme)", size: size, scheme: scheme)
             state.toggleSidebar()
             try await save(view, "history-folded-\(scheme)", size: size, scheme: scheme, scrolledTo: 74)
         }

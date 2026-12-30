@@ -14,6 +14,8 @@ struct Sidebar: View {
     /// Wide enough for the window's close, minimise and zoom buttons.
     private static let smallWidth = 78.0
     private var isSmall: Bool { isWindowSmall || state.isSidebarMinimised }
+    /// Below this, the name would touch the buttons next to it.
+    private var isSettingsNamed: Bool { !isSmall && state.sidebarWidth >= 200 }
     private var width: Double { isSmall ? Self.smallWidth : state.sidebarWidth }
 
     var body: some View {
@@ -21,13 +23,10 @@ struct Sidebar: View {
             // Room for the window's buttons.
             Color.clear.frame(height: 22)
             SidebarButton(
-                title: "History", systemImage: "clock.arrow.circlepath", isSelected: state.page == .history, isSmall: isSmall
+                title: "History", systemImage: "clock.arrow.circlepath", isSelected: state.page == .history, isNameShown: !isSmall
             ) { state.page = .history }
             Spacer()
-            SidebarButton(title: "Settings", systemImage: "gearshape", isSelected: state.page == .settings, isSmall: isSmall) {
-                state.page = .settings
-            }
-            tools
+            tools.animation(motion, value: isSettingsNamed)
         }
         .padding(8)
         .frame(width: width)
@@ -35,13 +34,17 @@ struct Sidebar: View {
         .overlay(alignment: .trailing) { if !isWindowSmall { edge.offset(x: 5) } }
     }
 
+    /// A row while the panel is open, a column once it's folded.
     private var tools: some View {
         let layout = isSmall ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
         return layout {
+            SidebarButton(
+                title: "Settings", systemImage: "gearshape", isSelected: state.page == .settings, isNameShown: isSettingsNamed
+            ) { state.page = .settings }
+            if !isSmall, !isSettingsNamed { Spacer(minLength: 0) }
             IconButton(
                 title: scheme == .dark ? "Switch to light mode" : "Switch to dark mode", systemImage: scheme == .dark ? "sun.max" : "moon"
             ) { state.choose(scheme == .dark ? .light : .dark) }
-            if !isSmall { Spacer(minLength: 0) }
             if !isWindowSmall {
                 IconButton(title: isSmall ? "Expand the side panel (⌃⌘S)" : "Minimise the side panel (⌃⌘S)", systemImage: "sidebar.left") {
                     withAnimation(motion) { state.toggleSidebar() }
@@ -82,7 +85,7 @@ private struct SidebarButton: View {
     let title: String
     let systemImage: String
     let isSelected: Bool
-    let isSmall: Bool
+    let isNameShown: Bool
     let action: () -> Void
     @State private var isHovered = false
 
@@ -90,21 +93,21 @@ private struct SidebarButton: View {
         Button(action: action) {
             HStack(spacing: 10) {
                 Image(systemName: systemImage).font(.system(size: 14)).frame(width: 16)
-                if !isSmall {
+                if isNameShown {
                     Text(title).font(.system(size: 14, weight: .medium)).lineLimit(1).fixedSize().transition(.opacity)
                     Spacer(minLength: 0)
                 }
             }
             .foregroundStyle(isSelected || isHovered ? Theme.text : Theme.secondaryText)
             .padding(.horizontal, 10)
-            .frame(maxWidth: isSmall ? 44 : .infinity)
+            .frame(maxWidth: isNameShown ? .infinity : 36)
             .frame(height: 36)
             .background(isSelected || isHovered ? Theme.hover : .clear, in: .rect(cornerRadius: 8))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
-        .help(isSmall ? title : "")
+        .help(isNameShown ? "" : title)
         .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

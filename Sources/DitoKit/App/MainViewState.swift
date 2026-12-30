@@ -26,7 +26,7 @@ final class MainViewState {
         case "dark": .dark
         default: nil
         }
-        let width = defaults.object(forKey: "sidebarWidth") as? Double ?? 188
+        let width = defaults.object(forKey: "sidebarWidth") as? Double ?? 208
         sidebarWidth = min(max(width, Self.sidebarWidths.lowerBound), Self.sidebarWidths.upperBound)
         isSidebarMinimised = defaults.bool(forKey: "isSidebarMinimised")
     }
