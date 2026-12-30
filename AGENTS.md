@@ -1,6 +1,6 @@
 # Dito
 
-Dictation for macOS that lives in the notch. Speech is transcribed on the Mac and never leaves it.
+Dictation for macOS that lives in the notch. Speech is transcribed on the Mac and never leaves it, unless you pick Groq.
 
 ## Stack
 
@@ -28,7 +28,8 @@ scripts/draw-banner.py     draws docs/banner.svg, the moving picture in the READ
 ## Always
 
 1. Dependencies point inward: `views → stores → services → domain`.
-2. Nothing goes online unless the user asks: downloading a model, or checking for updates. No analytics, nothing in the background.
+2. Nothing goes online unless the user asks: downloading a model, checking for updates, or
+   transcribing with Groq after adding a key. No analytics, nothing in the background.
 3. Audio stays in memory. Never write it to disk.
 4. Boolean properties start with `is`, `are` or `has`.
 5. Files stay under 250 lines, subviews are flat and private.

@@ -19,6 +19,9 @@ Dictation for macOS that lives in the notch and works offline.
 - **History** draws your day as a line, with a swell for every note. Click a swell to see its note, or press
   <kbd>⌘</kbd> <kbd>F</kbd> to search every day.
 - Speech is transcribed on your Mac. Dito only goes online when you download a speech model or check for updates.
+- Or use **Whisper at Groq** with your own [key](https://console.groq.com/keys): Settings → Speech model → Online. Then every
+  recording is sent to Groq, no model takes up memory, and the words appear when you finish or pause instead of as you talk.
+  List your names and terms under **Your words**, and Whisper spells them your way.
 
 **Settings** shows whether macOS lets Dito use the microphone and type for you, with a button to each switch.
 **Settings → Uninstall** removes Dito and everything it saved. [What Dito can reach and what it keeps](SECURITY.md)
@@ -56,4 +59,5 @@ The speech models are other people's work, with their own licences on the pages 
 | Parakeet Redux | Moondream | [FluidInference/parakeet-redux-coreml](https://huggingface.co/FluidInference/parakeet-redux-coreml) |
 | Parakeet Unified | NVIDIA | [FluidInference/parakeet-unified-en-0.6b-coreml](https://huggingface.co/FluidInference/parakeet-unified-en-0.6b-coreml) |
 | Phonon 2 | Fermion Research | [FluidInference/phonon-2-coreml](https://huggingface.co/FluidInference/phonon-2-coreml) |
+| Whisper Large v3 and Turbo | OpenAI | Runs at [Groq](https://console.groq.com/docs/speech-to-text), nothing to download |
 | Cohere Nano | Cohere | [FluidInference/cohere-transcribe-2.0-nano-coreml](https://huggingface.co/FluidInference/cohere-transcribe-2.0-nano-coreml) |

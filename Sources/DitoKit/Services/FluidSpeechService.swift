@@ -12,6 +12,9 @@ public actor FluidSpeechService: SpeechTranscribing {
         _ = try await engine(for: model)
     }
 
+    /// Gives back the memory. The next recording loads the model again.
+    func unload() { loaded = nil }
+
     public func beginRecording() async {
         await loaded?.engine.beginRecording()
     }
@@ -41,7 +44,7 @@ public struct FluidModelManager: SpeechModelManaging {
     public init() {}
 
     public func isInstalled(_ model: SpeechModel) -> Bool {
-        model.manifest.files.keys.allSatisfy { FileManager.default.fileExists(atPath: model.folder.appending(path: $0).path) }
+        !model.isOnline && model.manifest.files.keys.allSatisfy { FileManager.default.fileExists(atPath: model.folder.appending(path: $0).path) }
     }
 
     public func isSupported(_ model: SpeechModel) -> Bool {
@@ -57,6 +60,7 @@ public struct FluidModelManager: SpeechModelManaging {
         case .parakeetRedux, .phonon2, .cohereNano:
             if #available(macOS 15, iOS 18, *) { return true }
             return false
+        case .groqTurbo, .groqWhisper: return false
         }
     }
 
@@ -85,7 +89,7 @@ public struct FluidModelManager: SpeechModelManaging {
     }
 
     public func remove(_ model: SpeechModel) throws {
-        guard FileManager.default.fileExists(atPath: model.folder.path) else { return }
+        guard !model.isOnline, FileManager.default.fileExists(atPath: model.folder.path) else { return }
         try FileManager.default.removeItem(at: model.folder)
     }
 
@@ -93,6 +97,6 @@ public struct FluidModelManager: SpeechModelManaging {
     private static let pinnedRegistry: Void = {
         ModelRegistry.baseURL = "https://huggingface.co"
         ModelRegistry.revisionOverrides = Dictionary(
-            uniqueKeysWithValues: SpeechModel.allCases.map { ($0.manifest.repository, $0.manifest.revision) })
+            uniqueKeysWithValues: SpeechModel.local.map { ($0.manifest.repository, $0.manifest.revision) })
     }()
 }

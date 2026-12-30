@@ -5,6 +5,7 @@ What Dito can reach, what it keeps, and what protects it. Written for anyone dec
 ## In short
 
 - Speech is turned into text on the Mac. Audio is held in memory while you dictate and is never saved or sent.
+- The exception is Whisper at Groq, which is off until you add your own key. Then each recording is sent to Groq.
 - There are no accounts, analytics, crash reports or background connections.
 - Each note in history also keeps at most 24 loudness numbers, to draw its small wave. Nobody can hear anything in them.
 - History is optional. It can be turned off, deleted after a set time, or deleted all at once.
@@ -23,15 +24,18 @@ The shortcut is registered with macOS, so it doesn't need to watch the keyboard.
 
 ## Connections
 
-Dito connects only after you press a button:
+Dito connects only after you press a button, or when you dictate with Groq:
 
 | When | Where | What is sent |
 |---|---|---|
 | Download a speech model | `huggingface.co` and its download servers (`hf.co`) | A normal file request |
+| Add a Groq key | `api.groq.com` | The key |
+| Finish or pause a dictation, with Groq in use | `api.groq.com` | The recording, the key, and the list in Your words |
 | Check for updates | `api.github.com` | A normal request for the latest version number |
 
 Pressing Download on an update opens `github.com` in your browser. As with any request, these sites see your IP address.
-A network that blocks them only stops downloads and update checks. Dictation works offline.
+A network that blocks them only stops downloads and update checks. Dictation works offline,
+except with Groq.
 
 ## What's kept on the Mac
 
@@ -39,6 +43,7 @@ A network that blocks them only stops downloads and update checks. Dictation wor
 |---|---|
 | History, as readable text that only your user account can open | `~/Library/Application Support/Dito` |
 | Speech models | `~/Library/Application Support/FluidAudio/Models` |
+| Groq key, if you add one | The Keychain, as "Dito: Groq API key" |
 | Settings | `~/Library/Preferences/com.albsramos.dito.plist` |
 
 History isn't encrypted by Dito, so use FileVault. **Settings → Uninstall** deletes all of this and the app.

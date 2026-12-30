@@ -19,8 +19,8 @@ public final class UninstallStore {
         self.history = history
     }
 
-    /// A download would put files back.
-    public var isAvailable: Bool { models.downloads.isEmpty }
+    /// A download would put files back, and checking a key would save it.
+    public var isAvailable: Bool { models.downloads.isEmpty && !models.isConnecting }
 
     public func uninstall() {
         guard isAvailable else { return }

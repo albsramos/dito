@@ -10,6 +10,10 @@ public final class ModelStore {
     public private(set) var installed: Set<SpeechModel> = []
     public private(set) var downloads: [SpeechModel: ModelDownload] = [:]
     public private(set) var errorMessage: String?
+    /// As you typed them. Only the online models use them.
+    public private(set) var words: String
+    /// Checking a key.
+    public private(set) var isConnecting = false
 
     @ObservationIgnored private let manager: any SpeechModelManaging
     @ObservationIgnored private let defaults: UserDefaults
@@ -18,6 +22,7 @@ public final class ModelStore {
         self.manager = manager
         self.defaults = defaults
         language = defaults.string(forKey: "language").flatMap(SpokenLanguage.init) ?? .english
+        words = defaults.string(forKey: Self.wordsKey) ?? ""
         installed = Set(SpeechModel.allCases.filter(manager.isInstalled))
         defaultModel = defaults.string(forKey: "defaultModel").flatMap(SpeechModel.init)
         if defaultModel.map(installed.contains) != true { defaultModel = firstUsable }
@@ -40,6 +45,13 @@ public final class ModelStore {
     public func choose(_ language: SpokenLanguage) {
         self.language = language
         defaults.set(language.rawValue, forKey: "language")
+    }
+
+    nonisolated static let wordsKey = "words"
+
+    public func setWords(_ words: String) {
+        self.words = words
+        defaults.set(words, forKey: Self.wordsKey)
     }
 
     public func makeDefault(_ model: SpeechModel) {
@@ -68,11 +80,32 @@ public final class ModelStore {
         downloads[model] = nil
     }
 
+    /// Starts using a model that runs online, if its company accepts the key.
+    public func connect(_ model: SpeechModel, key: String) async {
+        let key = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard model.isOnline, !isConnecting, !key.isEmpty else { return }
+        errorMessage = nil
+        isConnecting = true
+        defer { isConnecting = false }
+        do {
+            try await manager.connect(model, key: key)
+            installed.formUnion(SpeechModel.online)
+            makeDefault(model)
+        } catch {
+            errorMessage = "Couldn't use that key. \(error.localizedDescription)."
+        }
+    }
+
+    /// Not the one in use. The online models share a key, so it stays while either is in use.
+    public func isRemovable(_ model: SpeechModel) -> Bool {
+        installed.contains(model) && model != defaultModel && !(model.isOnline && defaultModel?.isOnline == true)
+    }
+
     public func remove(_ model: SpeechModel) {
-        guard model != defaultModel else { return }
+        guard isRemovable(model) else { return }
         do {
             try manager.remove(model)
-            installed.remove(model)
+            installed.subtract(model.isOnline ? SpeechModel.online : [model])
         } catch {
             errorMessage = "Couldn't remove \(model.title). \(error.localizedDescription)"
         }

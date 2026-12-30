@@ -17,10 +17,13 @@ public enum TranscribeCommand {
             return 2
         }
         do {
-            let models = FluidModelManager()
-            if !models.isInstalled(model) { try await models.download(model) { _ in } }
+            let models = SpeechModelManager()
+            if !models.isInstalled(model) {
+                guard !model.isOnline else { throw GroqProblem.noKey }
+                try await models.download(model) { _ in }
+            }
             let samples = try SampleConverter.samples(fromFile: URL(filePath: path))
-            let service = FluidSpeechService()
+            let service = SpeechRouter()
             print(try await service.transcribe(samples, with: model))
             return 0
         } catch {

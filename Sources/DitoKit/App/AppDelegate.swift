@@ -5,10 +5,10 @@ import SwiftUI
 /// Wires everything together. Nothing else creates services or stores.
 @MainActor
 public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
-    private let transcriber = FluidSpeechService()
+    private let transcriber = SpeechRouter()
     private let inserter = TextInserter()
     private let history = HistoryStore()
-    private let models = ModelStore(manager: FluidModelManager())
+    private let models = ModelStore(manager: SpeechModelManager())
     private let shortcuts = ShortcutStore()
     private let updates = UpdateStore(checker: GitHubReleases(), current: AppDelegate.version)
     private let permissions = PermissionStore(manager: SystemPermissions())

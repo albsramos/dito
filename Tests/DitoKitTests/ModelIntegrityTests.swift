@@ -40,7 +40,7 @@ struct ModelIntegrityTests {
         #expect(try !ModelIntegrity.isIntact(folder, files: files))
     }
 
-    @Test(arguments: SpeechModel.allCases)
+    @Test(arguments: SpeechModel.local)
     func everyModelIsPinned(model: SpeechModel) {
         #expect(model.manifest.revision.count == 40)
         #expect(model.manifest.files.count >= 13)

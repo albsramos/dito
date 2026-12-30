@@ -57,6 +57,42 @@ struct ModelStoreTests {
         #expect(store.installed == [.parakeetV2])
     }
 
+    @Test func aWorkingKeySwitchesToGroq() async {
+        let store = ModelStore(manager: FakeModelManager(installed: [.parakeetV2]), defaults: temporaryDefaults())
+        await store.connect(.groqWhisper, key: " \n")
+        #expect(store.defaultModel == .parakeetV2)
+        await store.connect(.groqWhisper, key: "gsk_test\n")
+        #expect(store.defaultModel == .groqWhisper)
+        #expect(!store.isConnecting)
+        store.choose(.japanese)
+        #expect(store.mismatch == nil)
+    }
+
+    @Test func theOnlineModelsShareOneKey() async {
+        let store = ModelStore(manager: FakeModelManager(installed: [.parakeetV2]), defaults: temporaryDefaults())
+        await store.connect(.groqTurbo, key: "gsk_test")
+        #expect(store.defaultModel == .groqTurbo)
+        store.remove(.groqWhisper)
+        #expect(store.installed.isSuperset(of: SpeechModel.online))
+        store.makeDefault(.parakeetV2)
+        store.remove(.groqWhisper)
+        #expect(store.installed == [.parakeetV2])
+    }
+
+    @Test func remembersYourWords() {
+        let defaults = temporaryDefaults()
+        ModelStore(manager: FakeModelManager(), defaults: defaults).setWords("useEffect, pgx")
+        #expect(ModelStore(manager: FakeModelManager(), defaults: defaults).words == "useEffect, pgx")
+    }
+
+    @Test func aRefusedKeyChangesNothing() async {
+        let store = ModelStore(manager: FakeModelManager(installed: [.parakeetV2], isFailing: true), defaults: temporaryDefaults())
+        await store.connect(.groqWhisper, key: "gsk_wrong")
+        #expect(store.defaultModel == .parakeetV2)
+        #expect(!store.installed.contains(.groqWhisper))
+        #expect(store.errorMessage == "Couldn't use that key. Groq refused the key.")
+    }
+
     @Test func downloadNeverGoesBackwards() {
         #expect(ModelDownload.downloading(0.6).advanced(to: .downloading(0.4)) == .downloading(0.6))
         #expect(ModelDownload.downloading(1).advanced(to: .preparing) == .preparing)
