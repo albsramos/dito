@@ -54,7 +54,7 @@ struct DayShape: Equatable {
     func lights(on lit: Set<UUID>) -> [Double] {
         guard !lit.isEmpty else { return line { _ in 0.85 } }
         return line { hour in
-            swells.filter { lit.contains($0.id) }.reduce(0.28) { max($0, min(1, 0.3 + 1.4 * rise(of: $1, at: hour))) }
+            swells.filter { lit.contains($0.id) }.reduce(0.28) { max($0, min(1, 0.28 + 1.4 * rise(of: $1, at: hour))) }
         }
     }
 

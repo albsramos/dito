@@ -8,12 +8,7 @@ import Testing
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["DITO_SNAPSHOTS"] != nil), .serialized)
 struct SnapshotTests {
     @Test func screens() async throws {
-        let history = HistoryStore(file: temporaryFile(), defaults: temporaryDefaults())
-        history.add("can you rename this function and update the tests that call it", mode: .dictate)
-        history.add("Ask IT whether offline tools need a review.", mode: .note)
-        history.add("Standup: export is fixed, presets are next, no blockers.", mode: .dictate)
-        history.togglePin(history.items[0].id)
-        history.add(Array(repeating: Self.speech, count: 5).joined(separator: ". "), mode: .dictate)
+        let history = try makeHistory()
         let models = ModelStore(manager: FakeModelManager(installed: [.parakeetV2]), defaults: temporaryDefaults())
         let dictation = DictationStore(
             recorder: FakeRecorder(), transcriber: FakeTranscriber(.success(Self.speech)), inserter: FakeInserter(),
@@ -51,6 +46,27 @@ struct SnapshotTests {
             try await save(WelcomeView(store: store).background(Theme.background), name, size: CGSize(width: 760, height: 560), scheme: .light)
             await download.value
         }
+    }
+
+    /// A day with notes from morning to evening, a pinned one, and one from two days ago.
+    private func makeHistory() throws -> HistoryStore {
+        let today = Calendar.current.startOfDay(for: Date())
+        func note(_ hour: Double, _ text: String, isPinned: Bool = false, voice: [Int]? = nil) -> HistoryItem {
+            HistoryItem(text: text, createdAt: today.addingTimeInterval(hour * 3600), mode: .note, isPinned: isPinned, voice: voice)
+        }
+        let items = [
+            note(18.4, "Buy oat milk, coffee and something green."),
+            note(16.2, "Move the review to Thursday, I need one more day for the prototype.", voice: [20, 80, 60, 30, 90, 70, 40, 85, 20]),
+            note(14.3, "Call the dentist.", isPinned: true, voice: [10, 90, 30]),
+            note(11.7, Array(repeating: Self.speech, count: 5).joined(separator: ". ")),
+            note(10.1, "Ideas for the talk: start with the demo, not the slides. Then show what broke, and why."),
+            note(8.4, "Running ten minutes late, start without me.", voice: [60, 40, 90, 50, 20]),
+            note(-38, "Thank the team for the quick turnaround."),
+        ]
+        let file = temporaryFile()
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(items).write(to: file)
+        return HistoryStore(file: file, defaults: temporaryDefaults())
     }
 
     private static let speech = """

@@ -16,6 +16,7 @@ struct VoiceShapeTests {
         #expect(shape == [0, 0, 100, 100])
         #expect(VoiceShape.height(at: 3.5 / 24, in: shape) == 1)
         #expect(VoiceShape.height(at: 0.9, in: shape) == 0)
+        #expect(VoiceShape.height(at: 0, in: [100, 100, 100]) == 0)
     }
 
     @Test func olderNotesOpenAndGetASketch() throws {

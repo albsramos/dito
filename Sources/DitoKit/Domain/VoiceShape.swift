@@ -44,6 +44,8 @@ public enum VoiceShape {
         let index = Int(position.rounded(.down))
         let part = position - Double(index)
         let smooth = part * part * (3 - 2 * part)
-        return level(index) + (level(index + 1) - level(index)) * smooth
+        // Eases in and out at the very ends, so no wave looks cut off.
+        let edge = min(1, place * 8, (1 - place) * 8)
+        return (level(index) + (level(index + 1) - level(index)) * smooth) * max(0, edge)
     }
 }

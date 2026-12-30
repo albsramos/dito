@@ -24,6 +24,8 @@ jobs:
         env:
           DITO_SNAPSHOTS: ${{ github.workspace }}/dist/snapshots
       - name: Print previews
+        # Also when a test fails, because a picture often shows why.
+        if: ${{ !cancelled() }}
         run: |
           cd dist/snapshots
           for f in *.png; do
