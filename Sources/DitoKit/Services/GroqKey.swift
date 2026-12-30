@@ -35,8 +35,17 @@ struct GroqKeychain: GroqKeyKeeping {
     }
 
     func remove() throws {
-        let status = SecItemDelete(item as CFDictionary)
+        var status = SecItemDelete(item as CFDictionary)
+        // Saved by an earlier version of Dito. macOS lets only the older call delete that.
+        if status == errSecInvalidOwnerEdit { status = removeOlder() }
         if status != errSecItemNotFound { try check(status) }
+    }
+
+    private func removeOlder() -> OSStatus {
+        var found: CFTypeRef?
+        let status = SecItemCopyMatching(item.merging([kSecReturnRef: true]) { $1 } as CFDictionary, &found)
+        guard status == errSecSuccess, let found, CFGetTypeID(found) == SecKeychainItemGetTypeID() else { return status }
+        return SecKeychainItemDelete(found as! SecKeychainItem)
     }
 
     private func check(_ status: OSStatus) throws {
