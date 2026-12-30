@@ -42,3 +42,7 @@ make check    # architecture rules and tests
 
 The first time, macOS asks for the microphone, and for Accessibility so Dito can type for you. Without
 Accessibility, Dito copies the text and you paste it.
+
+## Licence
+
+Dito is open source under the [MIT licence](LICENSE).
