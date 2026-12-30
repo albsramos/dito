@@ -52,7 +52,7 @@ struct MainView: View {
             }
         }
         .animation(.smooth(duration: 0.4), value: models.isReady)
-        .background(Theme.background)
+        .background(WindowGlass())
         .ignoresSafeArea()
         .preferredColorScheme(state.chosenScheme)
     }
@@ -95,7 +95,7 @@ private struct Sidebar: View {
         }
         .padding(8)
         .frame(width: 188)
-        .background(Theme.sidebar)
+        .background(Theme.sidebar.opacity(0.5))
     }
 }
 

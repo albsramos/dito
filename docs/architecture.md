@@ -58,6 +58,9 @@ At the top of the window, `DayLine` draws one day with a swell for every note. `
 which notes a click means, and `HistoryBrowser` keeps the day, the search and the picked notes. The line rests at
 30 frames a second and stops while you use another app.
 
+`WindowGlass` lets a little of the desktop through. On a wide window the day's line uses all of it, while notes and
+settings stop growing so they stay readable.
+
 The window's Talk button starts a dictation with `isInWindow`. It's always a note, because there's nothing to type into,
 and the notch stays closed while the day's line becomes the live wave. Leaving the page or closing the window finishes it,
 so the mic is never on out of sight.

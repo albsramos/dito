@@ -29,6 +29,7 @@ struct SnapshotTests {
                 uninstall: uninstall, permissions: permissions) { _ in }
             let size = CGSize(width: 760, height: 560)
             try await save(view, "history-\(scheme)", size: size, scheme: scheme)
+            try await save(view, "history-wide-\(scheme)", size: CGSize(width: 1720, height: 720), scheme: scheme)
             let search = HistoryView(store: history, startHint: "", query: "the") { _ in }
             try await save(search.background(Theme.background), "search-\(scheme)", size: CGSize(width: 572, height: 560), scheme: scheme)
             await dictation.start(inWindow: true)
@@ -105,7 +106,7 @@ struct SnapshotTests {
     }
 
     private func save(_ view: some View, _ name: String, size: CGSize, scheme: ColorScheme) async throws {
-        let window = makeWindow(view, size: size, scheme: scheme)
+        let window = makeWindow(view.background(Theme.background), size: size, scheme: scheme)
         try await Task.sleep(for: .milliseconds(400))
         try capture(window, name)
         window.orderOut(nil)

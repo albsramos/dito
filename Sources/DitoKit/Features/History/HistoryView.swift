@@ -8,6 +8,7 @@ struct HistoryView: View {
     let startHint: String
     let onCopy: (String) -> Void
     @State private var browser: HistoryBrowser
+    @State private var height = 0.0
     @State private var isAskingToDelete = false
     @State private var isDeleteFailing = false
     @Environment(\.accessibilityReduceMotion) private var isMotionReduced
@@ -32,7 +33,11 @@ struct HistoryView: View {
     var body: some View {
         let change = Change(day: browser.day, picked: browser.picked, count: store.items.count)
         VStack(spacing: 0) {
-            HistoryHeader(browser: browser, dictation: dictation, isDeleteShown: !store.items.isEmpty) { isAskingToDelete = true }
+            // The line grows with a big window.
+            HistoryHeader(
+                browser: browser, dictation: dictation, lineHeight: min(230, max(116, height * 0.17)),
+                isDeleteShown: !store.items.isEmpty
+            ) { isAskingToDelete = true }
             if store.isSaveFailing {
                 caption("Dito can't save your history right now. Check that your disk isn't full.")
             }
@@ -41,6 +46,7 @@ struct HistoryView: View {
             list.animation(isMotionReduced ? nil : .smooth(duration: 0.5), value: change)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
         .contentShape(.rect)
         .onTapGesture(perform: browser.showAll)
         .overlay(alignment: .bottomTrailing) {

@@ -15,8 +15,10 @@ struct HistoryRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
             NoteWave(item: item, isMoving: isHovered).frame(width: Self.waveWidth, height: 44).padding(.top, -4)
-            details
+            // On a very wide window the lines stay readable and the buttons stay near the words.
+            details.frame(maxWidth: 820)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 12)
         .padding(.bottom, 4)
         .contentShape(.rect)

@@ -38,7 +38,9 @@ struct SettingsView: View {
             Tile { UpdateRow(store: updates) }.id("updates")
             Tile { UninstallRow(store: uninstall) }
         }
-        .padding(EdgeInsets(top: 18, leading: 18, bottom: 18, trailing: 18))
+        .frame(maxWidth: 900)
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

@@ -5,6 +5,7 @@ struct HistoryHeader: View {
     @Bindable var browser: HistoryBrowser
     /// Nil on the iPhone, which has its own button and panel for talking.
     let dictation: DictationStore?
+    let lineHeight: Double
     let isDeleteShown: Bool
     let onDeleteAll: () -> Void
 
@@ -35,7 +36,7 @@ struct HistoryHeader: View {
         DayLine(
             shape: DayShape(items: browser.dayNotes), picked: browser.picked, pointed: browser.pointed, isLive: isLive,
             level: { dictation?.level ?? 0 }, onPick: browser.pick, onPoint: { if browser.pointed != $0 { browser.pointed = $0 } })
-        .frame(height: 116)
+        .frame(height: lineHeight)
     }
 
     /// Talking in this window, up to the last word.

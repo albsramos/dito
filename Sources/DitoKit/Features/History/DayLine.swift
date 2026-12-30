@@ -70,8 +70,8 @@ struct DayLine: View {
         WaveThreads(
             left: edge, width: size.width - edge * 2, centre: size.height / 2,
             height: calm + motion.loudness * size.height * 0.46 * live, strength: motion.presence,
-            lineWidth: 1.4 + 0.6 * live, rings: 5, glow: 0.45 + 0.55 * live, density: 3.2 - 2.2 * live,
-            isOnLight: scheme == .light, steps: DayShape.steps,
+            lineWidth: 1.4 + 0.6 * live, rings: 5, glow: 0.45 + 0.55 * live, density: (size.width > 1000 ? 4 : 3.2) * (1 - live) + live,
+            isOnLight: scheme == .light, steps: max(DayShape.steps, Int(min(900, size.width / 4))),
             shape: { DayLineMotion.value(at: $0, in: motion.heights) },
             light: { DayLineMotion.value(at: $0, in: motion.lights) }
         ).draw(in: &context, time: motion.time)
