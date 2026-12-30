@@ -129,7 +129,7 @@ jobs:
         run: |
           ditto -x -k Dito.zip .
           say -o speech.aiff "The quick brown fox jumps over the lazy dog."
-          # These Macs have no Neural Engine, so preparing Phonon can hit Core ML's two minute limit. Only that is tried again.
+          # Preparing Phonon is slow on these Macs, probably for lack of a Neural Engine, and can hit Core ML's two minute limit. Only that is tried again.
           for try in 1 2 3; do
             Dito.app/Contents/MacOS/Dito --transcribe speech.aiff --model "$MODEL" 2>&1 | tee text.txt
             grep -q "Timeout occurred" text.txt || break

@@ -49,7 +49,8 @@ keeps them off your other devices. Another app that watches the clipboard could 
 ## Protection
 
 - **Speech models** are locked to one version. Every file is compared with a known SHA-256 hash after the download and each time
-  the model is loaded. A changed model is deleted, not used. The hashes are in `Services/ModelManifest.swift`.
+  the model is loaded. A changed model is deleted, not used. The hashes are in `Services/ModelManifest.swift`
+  and `Services/MoreModelManifests.swift`, with the address each model comes from.
 - **The app** uses macOS's hardened runtime, which stops other programs from putting code inside it.
 - **The build** happens on GitHub from the public code. Its one library, [FluidAudio](https://github.com/FluidInference/FluidAudio),
   and every GitHub action it uses are locked to exact commits.
