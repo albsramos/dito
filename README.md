@@ -47,7 +47,7 @@ Accessibility, Dito copies the text and you paste it.
 
 Dito is open source under the [MIT licence](LICENSE).
 
-The speech models are other people's work, with their own licences on the pages below. FluidAudio converted most of them for the Mac.
+The speech models are other people's work, with their own licences on the pages below. FluidAudio converted them for the Mac.
 
 | Model | Made by | Download |
 | --- | --- | --- |
@@ -56,5 +56,4 @@ The speech models are other people's work, with their own licences on the pages 
 | Parakeet Redux | Moondream | [FluidInference/parakeet-redux-coreml](https://huggingface.co/FluidInference/parakeet-redux-coreml) |
 | Parakeet Unified | NVIDIA | [FluidInference/parakeet-unified-en-0.6b-coreml](https://huggingface.co/FluidInference/parakeet-unified-en-0.6b-coreml) |
 | Phonon 2 | Fermion Research | [FluidInference/phonon-2-coreml](https://huggingface.co/FluidInference/phonon-2-coreml) |
-| Phonon 2.5 | Fermion Research | [ferdinandl007/phonon-2.5-ane-coreml](https://huggingface.co/ferdinandl007/phonon-2.5-ane-coreml) |
 | Cohere Nano | Cohere | [FluidInference/cohere-transcribe-2.0-nano-coreml](https://huggingface.co/FluidInference/cohere-transcribe-2.0-nano-coreml) |

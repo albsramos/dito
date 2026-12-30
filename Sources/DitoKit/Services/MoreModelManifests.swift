@@ -44,30 +44,6 @@ extension ModelManifest {
             "parakeet_vocab.json": "7ec60e05f1b24480736ec0eed40900f4626bce1fa9a60fd700ec7e2a59198735",
         ])
 
-    static let phonon25 = ModelManifest(
-        repository: "ferdinandl007/phonon-2.5-ane-coreml",
-        revision: "a3de99843d5a0c69ea83ba83aa2ff60f28783da8",
-        files: [
-            "Decoder.mlmodelc/analytics/coremldata.bin": "5b2525c711f8783b795b9f27224a49145c434ce09b95a344ef5b6aecc15ea08e",
-            "Decoder.mlmodelc/coremldata.bin": "a9a6b4564de276924dd979a0428a898d9ff7333866e59210043fffb436c0b354",
-            "Decoder.mlmodelc/model.mil": "94e9364518669746d02ddc9eee45d33438f603bf2730da5e9a9fc7ca353f8d6b",
-            "Decoder.mlmodelc/weights/weight.bin": "05181616ed1af70b2aad0463d08d1d73a245af4ccb6159df79994f28c135d9d6",
-            "Encoder.mlmodelc/analytics/coremldata.bin": "5812eb31d490f9d410534f980670ae801fba4d6e5ecacc8b37e6379871f7c851",
-            "Encoder.mlmodelc/coremldata.bin": "a7ddf1f4460ad25300a5e195af40c1c96f8aa6ef4ccd55bd9075c9bf72fbd428",
-            "Encoder.mlmodelc/model.mil": "4e8a1662c6c088072109f834468fef140074ed9093f192d393266aac4f4c9184",
-            "Encoder.mlmodelc/weights/weight.bin": "6c9789b02f98ae93203b780725c71d82dc67199e50eaedbc2ce15f9bd8a92dbe",
-            "JointDecisionv3.mlmodelc/analytics/coremldata.bin": "3458cd1aa9d45e6585a226bfc551ac546b4c92b95af9931134ba034a74ea8665",
-            "JointDecisionv3.mlmodelc/coremldata.bin": "5cdf3d930943ad5eb2021bd2382a73eaa1626e9cc64d54474e7711afca5d9679",
-            "JointDecisionv3.mlmodelc/model.mil": "e57be293aab524b7f4a4ab7bc572d3a69b04dcb44b277429f699a76425c8a1eb",
-            "JointDecisionv3.mlmodelc/weights/weight.bin": "5f922e335bc57174645fd6ede581395f1ae846f7227898301b5a1a7585f4ab45",
-            "Preprocessor.mlmodelc/analytics/coremldata.bin": "c9beeb989c8d66f8be11df59bc6df277ec76cee404f6865b46243835ef562f6d",
-            "Preprocessor.mlmodelc/coremldata.bin": "dbde3f2300842c1fd51ef3ff948a0bcffe65ffd2dca10707f2509f32c1d65b1d",
-            "Preprocessor.mlmodelc/metadata.json": "2a98699e22d279dd37fa1d238aeb1c6db1df0d6fad687775324157689d8f3acf",
-            "Preprocessor.mlmodelc/model.mil": "4b8518a956450fec57f06c2a21bdffc26973f7f1fa6842fb38fe917f896b6b93",
-            "Preprocessor.mlmodelc/weights/weight.bin": "129b76e3aeafa8afa3ea76d995b964b145fe83700d579f6ff42c4c38fa0968ea",
-            "parakeet_vocab.json": "3c278905d679b4b3e6b7be337edb8f9c0fce73a3708d5fe7a4a3bc7a12e719e1",
-        ])
-
     static let cohereNano = ModelManifest(
         repository: "FluidInference/cohere-transcribe-2.0-nano-coreml",
         revision: "e7abe35295a4d6e7cea3d8c81655f7223f10b31f",

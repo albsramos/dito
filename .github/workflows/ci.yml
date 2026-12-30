@@ -118,7 +118,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: [v2, ultra, unified, phonon-2, phonon-2.5, cohere-nano]
+        model: [v2, ultra, unified, phonon-2, cohere-nano]
     env:
       MODEL: ${{ matrix.model }}
     steps:
@@ -141,7 +141,7 @@ jobs:
           time Dito.app/Contents/MacOS/Dito --transcribe long.aiff --model "$MODEL" | tee text.txt
           grep -qi "goodbye" text.txt
       - name: Transcribe other languages
-        if: contains(fromJSON('["ultra", "phonon-2.5", "cohere-nano"]'), matrix.model)
+        if: contains(fromJSON('["ultra", "cohere-nano"]'), matrix.model)
         run: |
           say -v '?' | grep -E "pt_|ja_JP|ar_|ko_KR" || true
           say -v Luciana -o pt.aiff "Bom dia, hoje vou comprar leite e pão."

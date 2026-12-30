@@ -54,7 +54,7 @@ public struct FluidModelManager: SpeechModelManaging {
             #else
             return true
             #endif
-        case .parakeetRedux, .phonon2, .phonon25, .cohereNano:
+        case .parakeetRedux, .phonon2, .cohereNano:
             if #available(macOS 15, iOS 18, *) { return true }
             return false
         }
