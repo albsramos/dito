@@ -8,12 +8,12 @@ struct SettingsView: View {
     let history: HistoryStore
     let uninstall: UninstallStore
     let permissions: PermissionStore
-    @State private var isNarrow = false
+    /// Nil until the page is measured.
+    @State private var isPageNarrow: Bool?
     @Environment(\.accessibilityReduceMotion) private var isMotionReduced
 
     /// Whatever makes a tile taller or shorter. The tiles below then slide instead of jumping.
     private struct Change: Equatable {
-        let isNarrow: Bool
         let update: UpdateStore.State
         let language: SpokenLanguage
         let models: Set<SpeechModel>
@@ -25,11 +25,12 @@ struct SettingsView: View {
 
     private var change: Change {
         Change(
-            isNarrow: isNarrow, update: updates.state, language: store.language, models: store.installed,
+            update: updates.state, language: store.language, models: store.installed,
             isDownloading: !store.downloads.isEmpty, isHistoryKept: history.isKept, permissions: permissions.statuses,
             notices: [store.errorMessage, store.mismatch, shortcuts.problem, uninstall.problem])
     }
 
+    private var isNarrow: Bool { isPageNarrow ?? false }
     private var motion: Animation? { isMotionReduced ? nil : .smooth(duration: 0.35) }
 
     var body: some View {
@@ -37,7 +38,9 @@ struct SettingsView: View {
             ScrollView { tiles }
                 // With a mouse, a scroll bar that comes and goes would push the tiles sideways.
                 .scrollIndicators(.never)
-                .onGeometryChange(for: Bool.self) { $0.size.width < 480 } action: { isNarrow = $0 }
+                .onGeometryChange(for: Bool.self) { $0.size.width < 480 } action: { isNarrowNow in
+                    withAnimation(isPageNarrow == nil ? nil : motion) { isPageNarrow = isNarrowNow }
+                }
                 // The menu bar can start a check, so bring the answer into view. If you can see it already, nothing moves.
                 .onChange(of: updates.state, initial: true) { _, state in
                     if state != .idle { withAnimation(motion) { reader.scrollTo("updates") } }

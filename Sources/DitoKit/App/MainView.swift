@@ -11,19 +11,22 @@ struct MainView: View {
     let uninstall: UninstallStore
     let permissions: PermissionStore
     let onCopy: (String) -> Void
-    @State private var isSmall = false
+    /// Nil until the window is measured, so a small one opens folded instead of folding in front of you.
+    @State private var isSmall: Bool?
+    @Environment(\.accessibilityReduceMotion) private var isMotionReduced
 
     var body: some View {
         Group {
             if models.isReady {
                 HStack(spacing: 0) {
                     // Above the page, so its edge can be dragged from both sides.
-                    Sidebar(state: state, isWindowSmall: isSmall).zIndex(1)
+                    Sidebar(state: state, isWindowSmall: isSmall ?? false).zIndex(1)
                     Theme.rule.frame(width: 1)
                     page.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .onGeometryChange(for: Bool.self) { $0.size.width < 600 } action: { isSmall = $0 }
-                .animation(.smooth(duration: 0.3), value: isSmall)
+                .onGeometryChange(for: Bool.self) { $0.size.width < 600 } action: { isSmallNow in
+                    withAnimation(isSmall == nil || isMotionReduced ? nil : .smooth(duration: 0.3)) { isSmall = isSmallNow }
+                }
                 .transition(.opacity)
             } else {
                 WelcomeView(store: models).transition(.opacity)
