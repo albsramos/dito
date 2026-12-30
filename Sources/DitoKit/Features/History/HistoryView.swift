@@ -48,7 +48,10 @@ struct HistoryView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
         .contentShape(.rect)
-        .onTapGesture(perform: browser.showAll)
+        .onTapGesture {
+            browser.showAll()
+            browser.isSearchAsked = false
+        }
         .overlay(alignment: .bottomTrailing) {
             if store.lastRemoved != nil { UndoToast { store.undoRemove() }.padding(16) }
         }

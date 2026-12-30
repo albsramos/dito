@@ -22,7 +22,8 @@ struct HistoryHeader: View {
                     .fixedSize()
                     .accessibilityAddTraits(.isHeader)
                 arrow("Day after", "chevron.right", to: browser.newer)
-                SearchField(name: "Search history", text: $browser.query)
+                Spacer(minLength: 0).layoutPriority(-1)
+                HistorySearch(text: $browser.query, isAsked: $browser.isSearchAsked)
                 if isDeleteShown { IconButton(title: "Delete all", systemImage: "trash.fill", action: onDeleteAll) }
                 if let dictation { TalkButtons(store: dictation, onStart: browser.showToday) }
             }

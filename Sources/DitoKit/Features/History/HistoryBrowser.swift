@@ -6,6 +6,8 @@ import Observation
 @Observable
 final class HistoryBrowser {
     var query = "" { didSet { if query != oldValue { showAll() } } }
+    /// The search field stays open, even without the pointer on it.
+    var isSearchAsked = false
     /// The notes under the pointer, on the line or in the list.
     var pointed: Set<UUID> = []
     private var chosen: Set<UUID> = []
