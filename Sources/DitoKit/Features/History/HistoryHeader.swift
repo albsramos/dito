@@ -52,7 +52,8 @@ struct HistoryHeader: View {
                 Text(words)
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(Theme.text)
-                    .lineLimit(2)
+                    // One line of what you just said reads calmer than two that jump.
+                    .lineLimit(isLive ? 1 : 2)
                     .truncationMode(.head)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 22)

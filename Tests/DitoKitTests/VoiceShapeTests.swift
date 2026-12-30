@@ -14,7 +14,8 @@ struct VoiceShapeTests {
         let quiet = [Float](repeating: 0, count: 16_000), loud = [Float](repeating: 0.3, count: 16_000)
         let shape = VoiceShape.measure(quiet + loud, rate: 16_000)
         #expect(shape == [0, 0, 100, 100])
-        #expect(VoiceShape.height(at: 3.5 / 24, in: shape) == 1)
+        #expect(VoiceShape.height(at: 14.0 / 24, in: shape) > 0.99)
+        #expect(VoiceShape.height(at: 0.1, in: shape) == 0)
         #expect(VoiceShape.height(at: 0.9, in: shape) == 0)
         #expect(VoiceShape.height(at: 0, in: [100, 100, 100]) == 0)
     }

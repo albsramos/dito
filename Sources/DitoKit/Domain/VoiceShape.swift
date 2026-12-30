@@ -36,11 +36,14 @@ public enum VoiceShape {
         return min(1, max(0, (decibels + 50) / 35))
     }
 
-    /// The height at a place from 0 to 1, flowing from one number to the next. Short notes leave the rest flat.
+    /// The height at a place from 0 to 1, flowing from one number to the next. Short notes sit in
+    /// the middle and leave the rest flat.
     static func height(at place: Double, in levels: [Int]) -> Double {
         guard !levels.isEmpty else { return 0 }
         func level(_ index: Int) -> Double { levels.indices.contains(index) ? max(0.12, Double(levels[index]) / 100) : 0 }
-        let position = place * Double(slots) - 0.5
+        // A word or two still gets a third of the width.
+        let room = Double(max(levels.count, slots / 3))
+        let position = (place * Double(slots) - (Double(slots) - room) / 2) * Double(levels.count) / room - 0.5
         let index = Int(position.rounded(.down))
         let part = position - Double(index)
         let smooth = part * part * (3 - 2 * part)
