@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       run: ${{ steps.look.outputs.run }}
+      models: ${{ steps.models.outputs.models }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - id: look
@@ -27,6 +28,14 @@ jobs:
         run: echo "run=$(./scripts/tested-run.sh "$GITHUB_SHA")" | tee -a "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
+      - id: models
+        # The models are 4 GB, so only when something that runs them changed since the last release.
+        run: |
+          git fetch -q --depth 1 origin "+refs/tags/v*:refs/tags/v*"
+          last="$(git tag --sort=-v:refname | head -1)"
+          if [ "$GITHUB_REF_TYPE" = tag ] || ! git diff --quiet "$last" HEAD -- Package.swift Package.resolved \
+            Sources/DitoKit/Services Sources/DitoKit/Domain/SpeechModel.swift Sources/DitoKit/App/TranscribeCommand.swift
+          then echo "models=changed" | tee -a "$GITHUB_OUTPUT"; fi
   mac:
     needs: look
     if: needs.look.outputs.run == ''
@@ -86,11 +95,8 @@ jobs:
       - name: Transcribe real speech
         run: |
           say -o /tmp/speech.aiff "The quick brown fox jumps over the lazy dog."
-          for model in redux v2 ultra unified bark-clean phonon-2 phonon-2.5 cohere-nano; do
-            echo "== $model"
-            dist/Dito.app/Contents/MacOS/Dito --transcribe /tmp/speech.aiff --model $model | tee /tmp/text.txt
-            grep -qi "quick brown fox" /tmp/text.txt
-          done
+          dist/Dito.app/Contents/MacOS/Dito --transcribe /tmp/speech.aiff --model redux | tee /tmp/text.txt
+          grep -qi "quick brown fox" /tmp/text.txt
       - name: Check the app's protection
         run: |
           codesign -dv dist/Dito.app 2>&1 | tee /tmp/signature.txt
@@ -103,3 +109,42 @@ jobs:
           if dist/Dito.app/Contents/MacOS/Dito --transcribe /tmp/speech.aiff --model redux > /tmp/changed.txt; then exit 1; fi
           cat /tmp/changed.txt
           grep -q "DamagedModel" /tmp/changed.txt
+  # Every other model, each on its own Mac.
+  models:
+    needs: [look, mac]
+    if: needs.look.outputs.models != ''
+    runs-on: macos-26
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [v2, ultra, unified, bark-clean, phonon-2, phonon-2.5, cohere-nano]
+    env:
+      MODEL: ${{ matrix.model }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Dito
+      - name: Transcribe real speech
+        run: |
+          ditto -x -k Dito.zip .
+          say -o speech.aiff "The quick brown fox jumps over the lazy dog."
+          Dito.app/Contents/MacOS/Dito --transcribe speech.aiff --model "$MODEL" | tee text.txt
+          grep -qi "quick brown fox" text.txt
+      - name: Transcribe a minute of speech
+        run: |
+          say -o long.aiff "$(for i in $(seq 12); do echo "This is sentence number $i, and it talks about the weather today."; done) Goodbye for now."
+          time Dito.app/Contents/MacOS/Dito --transcribe long.aiff --model "$MODEL" | tee text.txt
+          grep -qi "goodbye" text.txt
+      - name: Transcribe other languages
+        if: contains(fromJSON('["ultra", "phonon-2.5", "cohere-nano"]'), matrix.model)
+        run: |
+          say -v '?' | grep -E "pt_|ja_JP|ar_|ko_KR" || true
+          say -v Luciana -o pt.aiff "Bom dia, hoje vou comprar leite e pão."
+          Dito.app/Contents/MacOS/Dito --transcribe pt.aiff --model "$MODEL" | tee text.txt
+          grep -qi "leite" text.txt
+          if [ "$MODEL" = cohere-nano ]; then
+            say -v Kyoko -o ja.aiff "今日は牛乳とパンを買います。"
+            Dito.app/Contents/MacOS/Dito --transcribe ja.aiff --model "$MODEL" | tee text.txt
+            grep -q "牛乳" text.txt
+          fi
