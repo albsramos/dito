@@ -10,6 +10,8 @@ enum Theme {
     static let rule = dynamic(light: 0xE4E4E7, dark: 0x262626)
     static let border = dynamic(light: 0xD4D4D8, dark: 0x3A3A3A)
     static let hover = dynamic(light: 0xF0F0F2, dark: 0x262626)
+    /// Behind words you searched for.
+    static let highlight = dynamic(light: 0xFFE2A0, dark: 0x6B4A12)
     /// For primary buttons only.
     static let accent = Color(hex: 0x1F5CFF)
 

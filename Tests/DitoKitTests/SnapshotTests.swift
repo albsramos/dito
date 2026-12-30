@@ -29,6 +29,8 @@ struct SnapshotTests {
                 uninstall: uninstall, permissions: permissions) { _ in }
             let size = CGSize(width: 760, height: 560)
             try await save(view, "history-\(scheme)", size: size, scheme: scheme)
+            let search = HistoryView(store: history, startHint: "", query: "the") { _ in }
+            try await save(search.background(Theme.background), "search-\(scheme)", size: CGSize(width: 572, height: 560), scheme: scheme)
             await dictation.start(inWindow: true)
             try await save(view, "history-talking-\(scheme)", size: size, scheme: scheme)
             dictation.cancel()

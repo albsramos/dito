@@ -12,12 +12,14 @@ struct HistoryView: View {
     @State private var isDeleteFailing = false
     @Environment(\.accessibilityReduceMotion) private var isMotionReduced
 
-    init(store: HistoryStore, dictation: DictationStore? = nil, startHint: String, onCopy: @escaping (String) -> Void) {
+    init(store: HistoryStore, dictation: DictationStore? = nil, startHint: String, query: String = "", onCopy: @escaping (String) -> Void) {
         self.store = store
         self.dictation = dictation
         self.startHint = startHint
         self.onCopy = onCopy
-        _browser = State(initialValue: HistoryBrowser(store: store))
+        let browser = HistoryBrowser(store: store)
+        browser.query = query
+        _browser = State(initialValue: browser)
     }
 
     /// The list moves only when one of these changes, not with every letter of a search.
@@ -85,8 +87,9 @@ struct HistoryView: View {
     }
 
     private func rows(_ items: [HistoryItem], isDateShown: Bool) -> some View {
-        ForEach(items) { item in
-            HistoryRow(item: item, isDateShown: isDateShown) {
+        let search = Search(browser.query)
+        return ForEach(items) { item in
+            HistoryRow(item: item, isDateShown: isDateShown, search: search) {
                 onCopy(item.text)
             } onTogglePin: {
                 store.togglePin(item.id)

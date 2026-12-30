@@ -5,6 +5,7 @@ struct HistoryRow: View {
     let item: HistoryItem
     /// Off where the day is already clear.
     let isDateShown: Bool
+    let search: Search
     let onCopy: () -> Void
     let onTogglePin: () -> Void
     let onRemove: () -> Void
@@ -30,7 +31,7 @@ struct HistoryRow: View {
 
     private var details: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ExpandableText(text: item.text)
+            ExpandableText(text: item.text, search: search)
             HStack(spacing: 10) {
                 Text(isDateShown ? Self.dates.string(from: item.createdAt) : item.createdAt.formatted(date: .omitted, time: .shortened))
                     .font(.system(size: 13))

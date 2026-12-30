@@ -30,8 +30,8 @@ public final class HistoryStore {
     }
 
     public func matching(_ query: String) -> [HistoryItem] {
-        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        return query.isEmpty ? items : items.filter { $0.text.localizedStandardContains(query) }
+        let search = Search(query)
+        return search.isEmpty ? items : items.filter { search.matches($0.text) }
     }
 
     /// Does nothing when history is off.
