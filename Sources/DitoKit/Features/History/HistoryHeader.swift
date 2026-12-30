@@ -29,7 +29,7 @@ struct HistoryHeader: View {
             }
             .padding(EdgeInsets(top: 12, leading: 14, bottom: 4, trailing: 14))
             line
-            caption.frame(height: 40, alignment: .top)
+            caption.frame(minHeight: 24, alignment: .top)
         }
     }
 

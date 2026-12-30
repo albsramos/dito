@@ -93,7 +93,7 @@ private struct Sidebar: View {
     var body: some View {
         VStack(spacing: 0) {
             // Room for the window's close, minimise and zoom buttons.
-            Color.clear.frame(height: 48)
+            Color.clear.frame(height: 26)
             SidebarButton(title: "History", systemImage: "clock.arrow.circlepath", isSelected: state.page == .history) {
                 state.page = .history
             }
