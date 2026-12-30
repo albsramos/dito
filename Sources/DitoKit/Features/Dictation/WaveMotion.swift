@@ -7,6 +7,8 @@ final class WaveMotion {
     var presence: Double { shown.value }
     var loudness: Double { heard.value + swell.value }
     private(set) var time = 0.0
+    /// How long the last move took.
+    private(set) var step = 0.0
 
     private var shown = Spring()
     private var heard = Spring()
@@ -18,10 +20,10 @@ final class WaveMotion {
     /// The longest step it takes at once. After a stall it continues from where it was.
     private static let longestStep = 1.0 / 30
 
-    func advance(to now: Double, isActive: Bool, level: Double, pace: Double = 1) {
-        let step = min(Self.longestStep, max(0, now - (last ?? now)))
+    func advance(to now: Double, isActive: Bool, level: Double) {
+        step = min(Self.longestStep, max(0, now - (last ?? now)))
         last = now
-        time += step * pace
+        time += step
         if isActive, !self.isActive, presence < 0.1 { swell.velocity = 1.7 }
         self.isActive = isActive
         shown.move(toward: isActive ? 1 : 0, speed: isActive ? 7 : 10, for: step)
@@ -32,7 +34,7 @@ final class WaveMotion {
 }
 
 /// Reaches its target without a jolt and without swinging past it.
-private struct Spring {
+struct Spring {
     var value = 0.0
     var velocity = 0.0
 

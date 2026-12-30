@@ -16,8 +16,12 @@ struct WaveThreads {
     /// More than 1 packs in more swings.
     var density = 1.0
     var isOnLight = false
+    /// Points along each thread. Nil picks enough for the width.
+    var steps: Int?
     /// The height at a place from 0 to 1.
     var shape: (Double) -> Double = { pow(sin(.pi * $0), 2.2) }
+    /// The brightness at a place from 0 to 1. Without it, the threads fade towards both ends.
+    var light: ((Double) -> Double)?
 
     func draw(in context: inout GraphicsContext, time: Double) {
         guard strength > 0.004, width > 4 else { return }
@@ -30,30 +34,42 @@ struct WaveThreads {
                 return shape(u) * sin(turn)
             }
             var path = Path()
-            let steps = Int(min(110, max(40, width / 2)))
+            let steps = steps ?? Int(min(110, max(40, width / 2)))
             for step in 0...steps {
                 let u = Double(step) / Double(steps)
                 let point = CGPoint(x: left + width * u, y: centre + swing(u) * height)
                 step == 0 ? path.move(to: point) : path.addLine(to: point)
             }
             // The line glows along its length, most where it swings highest.
-            let light = shading((0...40).map { step in
-                let u = Double(step) / 40
-                return .init(color: color.opacity(pow(sin(.pi * u), 2) * (0.25 + 0.75 * pow(swing(u), 2))), location: u)
+            let glowing = shading((0...60).map { step in
+                let u = Double(step) / 60
+                let heat = pow(sin(.pi * u), 2) * (0.25 + 0.75 * pow(swing(u), 2))
+                return Gradient.Stop(color: color.opacity(heat * (light?(u) ?? 1)), location: u)
             })
             // Many faint layers, each a little wider, so the light falls away with no edge to see.
             let share = 0.13 * 11 / Double(rings) * strength * (isOnLight ? 0.5 : 1)
             for ring in 1...rings {
                 let reach = Double(ring) * 12 / Double(rings + 1)
                 context.opacity = share * pow(1 - reach / 12, 1.6)
-                context.stroke(path, with: light, lineWidth: lineWidth + reach * reach * 0.15 * glow)
+                context.stroke(path, with: glowing, lineWidth: lineWidth + reach * reach * 0.15 * glow)
             }
             context.opacity = 0.9 * strength
-            context.stroke(path, with: shading([
-                .init(color: color.opacity(0), location: 0), .init(color: color, location: 0.5),
-                .init(color: color.opacity(0), location: 1)
-            ]), lineWidth: lineWidth)
+            context.stroke(path, with: line(in: color), lineWidth: lineWidth)
         }
+    }
+
+    private func line(in color: Color) -> GraphicsContext.Shading {
+        guard let light else {
+            return shading([
+                Gradient.Stop(color: color.opacity(0), location: 0), Gradient.Stop(color: color, location: 0.5),
+                Gradient.Stop(color: color.opacity(0), location: 1),
+            ])
+        }
+        return shading((0...60).map { step in
+            let u = Double(step) / 60
+            let edges = min(1, u * 14, (1 - u) * 14)
+            return Gradient.Stop(color: color.opacity(min(1, max(0, light(u))) * edges), location: u)
+        })
     }
 
     private func shading(_ stops: [Gradient.Stop]) -> GraphicsContext.Shading {

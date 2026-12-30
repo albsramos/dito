@@ -3,6 +3,8 @@ import SwiftUI
 /// How it sounded, the words, and a line with the time, mode and actions.
 struct HistoryRow: View {
     let item: HistoryItem
+    /// Off where the day is already clear.
+    let isDateShown: Bool
     let onCopy: () -> Void
     let onTogglePin: () -> Void
     let onRemove: () -> Void
@@ -30,7 +32,7 @@ struct HistoryRow: View {
         VStack(alignment: .leading, spacing: 0) {
             ExpandableText(text: item.text)
             HStack(spacing: 10) {
-                Text(Self.dates.string(from: item.createdAt))
+                Text(isDateShown ? Self.dates.string(from: item.createdAt) : item.createdAt.formatted(date: .omitted, time: .shortened))
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.secondaryText)
                 Tag(title: item.mode.title)

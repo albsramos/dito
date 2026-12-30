@@ -30,7 +30,7 @@ public final class ModelStore {
     /// Set when the default model doesn't know your language.
     public var mismatch: String? {
         guard let defaultModel, !defaultModel.understands(language) else { return nil }
-        let action = installed.contains(suggested) ? "Make \(suggested.title) the default" : "Download \(suggested.title)"
+        let action = installed.contains(suggested) ? "Switch to \(suggested.title)" : "Download \(suggested.title)"
         return "\(defaultModel.title) doesn't understand \(language.title). \(action) to dictate in \(language.title)."
     }
 
@@ -45,7 +45,8 @@ public final class ModelStore {
         defaults.set(model.rawValue, forKey: "defaultModel")
     }
 
-    public func download(_ model: SpeechModel) async {
+    /// Your current model keeps working until the new one is ready.
+    public func download(_ model: SpeechModel, isUsedAfter: Bool = false) async {
         guard downloads[model] == nil, !installed.contains(model) else { return }
         errorMessage = nil
         downloads[model] = .downloading(0)
@@ -57,7 +58,7 @@ public final class ModelStore {
                 }
             }
             installed.insert(model)
-            if defaultModel == nil { makeDefault(model) }
+            if defaultModel == nil || isUsedAfter { makeDefault(model) }
         } catch {
             errorMessage = "Couldn't download \(model.title). \(error.localizedDescription)"
         }

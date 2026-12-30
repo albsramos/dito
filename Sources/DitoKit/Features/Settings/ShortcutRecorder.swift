@@ -6,6 +6,7 @@ import SwiftUI
 struct ShortcutRecorder: View {
     let store: ShortcutStore
     @State private var monitor: Any?
+    @State private var isPressed = false
 
     var body: some View {
         Button {
@@ -14,10 +15,10 @@ struct ShortcutRecorder: View {
             if store.isRecording {
                 Text("Press the keys").font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.secondaryText)
             } else {
-                KeyCaps(shortcut: store.shortcut)
+                KeyCaps(shortcut: store.shortcut, isPressed: isPressed)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressReader(isPressed: $isPressed))
         .contentShape(.rect)
         .help("Click to change")
         .accessibilityLabel("Shortcut to start and finish")
@@ -43,6 +44,16 @@ struct ShortcutRecorder: View {
     private func removeMonitor() {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
+    }
+}
+
+/// Tells the keys when they're held down, so they sink like real ones.
+private struct PressReader: ButtonStyle {
+    @Binding var isPressed: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .onChange(of: configuration.isPressed) { _, isDown in withAnimation(.snappy(duration: 0.12)) { isPressed = isDown } }
     }
 }
 

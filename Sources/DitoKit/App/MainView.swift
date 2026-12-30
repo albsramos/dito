@@ -60,10 +60,9 @@ struct MainView: View {
     @ViewBuilder private var page: some View {
         switch state.page {
         case .history:
-            VStack(spacing: 0) {
-                WindowWave(store: dictation, shortcut: shortcuts.shortcut)
-                HistoryView(store: history, startHint: "What you say lands here.", onCopy: onCopy)
-            }
+            HistoryView(
+                store: history, dictation: dictation,
+                startHint: "Press \(shortcuts.shortcut.keys.joined(separator: " ")) and talk.", onCopy: onCopy)
         case .settings:
             SettingsView(
                 store: models, shortcuts: shortcuts, updates: updates, history: history, uninstall: uninstall,

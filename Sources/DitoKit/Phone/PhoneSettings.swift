@@ -22,20 +22,7 @@ struct PhoneSettings: View {
 
     private var sections: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("Language").font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.text)
-                Spacer()
-                LanguagePicker(selection: app.models.language, onSelect: app.models.choose)
-            }
-            if let notice = app.models.errorMessage ?? app.models.mismatch { Notice(text: notice).padding(.top, 12) }
-            VStack(spacing: 0) {
-                ForEach(app.models.available) { model in
-                    ModelRow(store: app.models, model: model)
-                    if model != app.models.available.last { Theme.rule.frame(height: 1) }
-                }
-            }
-            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.rule) }
-            .padding(.top, 14)
+            ModelPicker(store: app.models)
 
             title("Microphone")
             microphoneRow

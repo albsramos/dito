@@ -22,9 +22,12 @@ struct SnapshotTests {
         let permissions = PermissionStore(manager: FakePermissions(statuses: [.accessibility: .denied]))
 
         for scheme in [ColorScheme.light, .dark] {
+            try await save(
+                ModelPicker(store: models, isOpen: true).padding(16).background(Theme.background), "models-\(scheme)",
+                size: CGSize(width: 560, height: 440), scheme: scheme)
             let state = MainViewState(defaults: temporaryDefaults())
             state.choose(scheme)
-            let updates = UpdateStore(checker: FakeUpdateChecker(newest: .success(AppVersion("0.2.0"))), current: AppVersion("0.1.0")!)
+            let updates = UpdateStore(checker: FakeUpdateChecker(newest: .success(AppVersion("0.4.0"))), current: AppVersion("0.3.0")!)
             let shortcuts = ShortcutStore(defaults: temporaryDefaults())
             let view = MainView(
                 state: state, dictation: dictation, models: models, history: history, shortcuts: shortcuts, updates: updates,
@@ -36,7 +39,7 @@ struct SnapshotTests {
             dictation.cancel()
             state.page = .settings
             try await save(view, "settings-\(scheme)", size: size, scheme: scheme)
-            try await save(view, "settings-all-\(scheme)", size: CGSize(width: 760, height: 1320), scheme: scheme)
+            try await save(view, "settings-all-\(scheme)", size: CGSize(width: 760, height: 1060), scheme: scheme)
             await updates.check()
             try await save(view, "settings-update-\(scheme)", size: size, scheme: scheme)
         }

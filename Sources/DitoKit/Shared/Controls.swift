@@ -43,6 +43,27 @@ struct Tag: View {
     }
 }
 
+/// A small blue button for the one thing to do next.
+struct AccentPill: View {
+    let title: String
+    let isBusy: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 18)
+                .frame(height: 32)
+                .background(Theme.accent.opacity(isBusy ? 0.6 : 1), in: .capsule)
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .disabled(isBusy)
+    }
+}
+
 struct OutlineButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

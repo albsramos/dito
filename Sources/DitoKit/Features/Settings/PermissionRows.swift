@@ -24,7 +24,12 @@ struct PermissionRows: View {
     }
 
     private func row(_ permission: Permission) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 14) {
+            Image(systemName: permission == .microphone ? "mic" : "keyboard")
+                .font(.system(size: 20))
+                .foregroundStyle(Theme.text)
+                .frame(width: 32)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(permission.title).font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.text)
                 Text(permission.purpose)

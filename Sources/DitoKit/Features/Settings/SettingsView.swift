@@ -11,7 +11,7 @@ struct SettingsView: View {
 
     var body: some View {
         ScrollViewReader { reader in
-            ScrollView { sections }
+            ScrollView { tiles }
                 // The menu bar can start a check, so bring the answer into view.
                 .onChange(of: updates.state, initial: true) { _, state in
                     if state != .idle { reader.scrollTo("updates", anchor: .bottom) }
@@ -20,73 +20,77 @@ struct SettingsView: View {
         .onDisappear(perform: updates.forget)
     }
 
-    private var sections: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            title("Dictation")
-            HStack {
-                Text("Language").font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.text)
-                Spacer()
-                LanguagePicker(selection: store.language, onSelect: store.choose)
-            }
-            .padding(.top, 14)
-            if let notice = store.errorMessage ?? store.mismatch { Notice(text: notice).padding(.top, 12) }
-
-            Text("Speech models")
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(Theme.text)
-                .padding(.top, 18)
-                .padding(.bottom, 8)
-            VStack(spacing: 0) {
-                ForEach(store.available) { model in
-                    ModelRow(store: store, model: model)
-                    if model != store.available.last { Theme.rule.frame(height: 1) }
+    private var tiles: some View {
+        VStack(spacing: 12) {
+            Tile { ModelPicker(store: store) }
+            HStack(spacing: 12) {
+                PictureTile(title: "Start and finish", caption: shortcuts.problem ?? "Click the keys to change them. Esc cancels.") {
+                    ShortcutRecorder(store: shortcuts)
                 }
+                PictureTile(
+                    title: "Your voice stays on this Mac",
+                    caption: "Dito only goes online when you download a model or check for updates."
+                ) { MacPicture() }
             }
-            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.rule) }
-
-            title("Permissions").padding(.top, 26)
-            PermissionRows(store: permissions).padding(.top, 8)
-
-            title("Shortcuts").padding(.top, 26)
-            shortcutRow("Start and finish") { ShortcutRecorder(store: shortcuts) }.padding(.top, 10)
-            shortcutRow("Cancel") { KeyCaps(shortcut: .escape) }
-            if let problem = shortcuts.problem { Notice(text: problem).padding(.top, 4) }
-
-            title("History").padding(.top, 26)
-            HistorySettings(store: history).padding(.top, 10)
-
-            title("Privacy").padding(.top, 26)
-            Text("Models run on this Mac and your voice never leaves it. Dito only goes online when you download a model or check for updates.")
-                .font(.system(size: 14))
-                .lineSpacing(3)
-                .foregroundStyle(Theme.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 6)
-
-            title("Updates").padding(.top, 26)
-            UpdateRow(store: updates).padding(.top, 6).id("updates")
-
-            title("Uninstall").padding(.top, 26)
-            UninstallRow(store: uninstall).padding(.top, 6).padding(.bottom, 22)
+            .fixedSize(horizontal: false, vertical: true)
+            Tile { PermissionRows(store: permissions) }
+            Tile { HistorySettings(store: history) }
+            Tile { UpdateRow(store: updates) }.id("updates")
+            Tile { UninstallRow(store: uninstall) }
         }
-        .padding(EdgeInsets(top: 18, leading: 22, bottom: 0, trailing: 22))
+        .padding(EdgeInsets(top: 18, leading: 18, bottom: 18, trailing: 18))
     }
+}
 
-    private func title(_ text: String) -> some View {
-        Text(text)
-            .font(.system(size: 18, weight: .semibold))
-            .foregroundStyle(Theme.text)
-            .accessibilityAddTraits(.isHeader)
+private struct Tile<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.sidebar, in: .rect(cornerRadius: 14))
+            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.rule) }
     }
+}
 
-    private func shortcutRow(_ action: String, @ViewBuilder keys: () -> some View) -> some View {
-        HStack {
-            Text(action).foregroundStyle(Theme.text)
-            Spacer()
-            keys()
+private struct PictureTile<Picture: View>: View {
+    let title: String
+    let caption: String
+    @ViewBuilder let picture: Picture
+
+    var body: some View {
+        Tile {
+            VStack(alignment: .leading, spacing: 3) {
+                picture.frame(maxWidth: .infinity).frame(height: 92)
+                Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text).padding(.top, 8)
+                Text(caption)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
         }
-        .font(.system(size: 14))
-        .frame(height: 40)
+    }
+}
+
+/// A Mac with the wave inside it, going nowhere.
+private struct MacPicture: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Canvas { context, size in
+            WaveThreads(
+                left: 6, width: size.width - 12, centre: size.height / 2, height: size.height * 0.28, lineWidth: 1.4,
+                rings: 5, glow: 0.4, isOnLight: scheme == .light
+            ).draw(in: &context, time: 4)
+        }
+        .frame(width: 124, height: 78)
+        .overlay {
+            UnevenRoundedRectangle(topLeadingRadius: 9, bottomLeadingRadius: 3, bottomTrailingRadius: 3, topTrailingRadius: 9)
+                .strokeBorder(Theme.secondaryText, lineWidth: 2)
+        }
+        .accessibilityHidden(true)
     }
 }
 #endif

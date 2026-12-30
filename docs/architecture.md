@@ -51,11 +51,16 @@ download as the first half of the work, so the manager turns its progress into `
 
 ## The wave
 
-`WaveMotion` works out how present and how loud the wave is, and `WaveThreads` draws it. The notch, the window and every
-note share both. In the window it rests at 30 frames a second and stops while you use another app.
+`WaveMotion` works out how present and how loud the wave is, and `WaveThreads` draws it. The notch, the window, every
+note and the picture in Settings share them.
 
-Clicking the window's wave starts a dictation with `isInWindow`. It's always a note, because there's nothing to type into,
-and the notch stays closed. Leaving the page or closing the window finishes it, so the mic is never on out of sight.
+At the top of the window, `DayLine` draws one day with a swell for every note. `DayShape` says where the swells are and
+which notes a click means, and `HistoryBrowser` keeps the day, the search and the picked notes. The line rests at
+30 frames a second and stops while you use another app.
+
+The window's Talk button starts a dictation with `isInWindow`. It's always a note, because there's nothing to type into,
+and the notch stays closed while the day's line becomes the live wave. Leaving the page or closing the window finishes it,
+so the mic is never on out of sight.
 
 `VoiceShape` turns a recording into at most 24 loudness numbers, which history keeps so a note can draw its own wave.
 

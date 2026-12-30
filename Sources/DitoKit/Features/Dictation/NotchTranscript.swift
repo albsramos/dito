@@ -18,7 +18,7 @@ struct NotchTranscript: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.8)))
                 }
                 pauseButton.padding(.trailing, 4)
-                DoneButton(isFinishing: store.phase == .finishing) { Task { await store.finish() } }
+                AccentPill(title: store.phase == .finishing ? "Finishing" : "Done", isBusy: store.phase == .finishing) { Task { await store.finish() } }
             }
         }
         .padding(.horizontal, 22)
@@ -151,24 +151,5 @@ private struct NotchCopyButton: View {
             try? await Task.sleep(for: .milliseconds(1400))
             if !Task.isCancelled { isCopied = false }
         }
-    }
-}
-
-struct DoneButton: View {
-    let isFinishing: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(isFinishing ? "Finishing" : "Done")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 18)
-                .frame(height: 32)
-                .background(Theme.accent.opacity(isFinishing ? 0.6 : 1), in: .capsule)
-                .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
-        .disabled(isFinishing)
     }
 }

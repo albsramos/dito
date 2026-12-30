@@ -1,47 +1,46 @@
 import SwiftUI
 
+/// Your day on top, your notes below.
 struct HistoryView: View {
     let store: HistoryStore
-    /// How to start talking, such as "Tap Talk to begin."
+    let dictation: DictationStore?
+    /// How to start talking, such as "Press ⌥ Space and talk."
     let startHint: String
     let onCopy: (String) -> Void
-    @Environment(\.accessibilityReduceMotion) private var isMotionReduced
-    @State private var query = ""
+    @State private var browser: HistoryBrowser
     @State private var isAskingToDelete = false
     @State private var isDeleteFailing = false
+    @Environment(\.accessibilityReduceMotion) private var isMotionReduced
+
+    init(store: HistoryStore, dictation: DictationStore? = nil, startHint: String, onCopy: @escaping (String) -> Void) {
+        self.store = store
+        self.dictation = dictation
+        self.startHint = startHint
+        self.onCopy = onCopy
+        _browser = State(initialValue: HistoryBrowser(store: store))
+    }
+
+    /// The list moves only when one of these changes, not with every letter of a search.
+    private struct Change: Equatable {
+        let day: Date
+        let picked: Set<UUID>
+        let count: Int
+    }
 
     var body: some View {
-        let matches = store.matching(query)
+        let change = Change(day: browser.day, picked: browser.picked, count: store.items.count)
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                SearchField(text: $query)
-                if !store.items.isEmpty {
-                    Button("Delete all") { isAskingToDelete = true }.buttonStyle(OutlineButtonStyle())
-                }
-            }
-            .padding(EdgeInsets(top: 12, leading: 22, bottom: 8, trailing: 22))
+            HistoryHeader(browser: browser, dictation: dictation, isDeleteShown: !store.items.isEmpty) { isAskingToDelete = true }
             if store.isSaveFailing {
                 caption("Dito can't save your history right now. Check that your disk isn't full.")
             }
             if isDeleteFailing { caption("Dito couldn't delete your history. Try again.") }
             if !store.isKept, !store.items.isEmpty { caption("History is off, so new dictations aren't saved here.") }
-            if matches.isEmpty {
-                Text(emptyMessage)
-                    .font(.system(size: 14))
-                    .foregroundStyle(Theme.secondaryText)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        section("Pinned", matches.filter(\.isPinned))
-                        section("Recent", matches.filter { !$0.isPinned })
-                    }
-                    .padding(EdgeInsets(top: 0, leading: 22, bottom: 16, trailing: 14))
-                    // A new note drops in from the wave above.
-                    .animation(isMotionReduced ? nil : .smooth(duration: 0.5), value: store.items.count)
-                }
-            }
+            list.animation(isMotionReduced ? nil : .smooth(duration: 0.5), value: change)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .contentShape(.rect)
+        .onTapGesture(perform: browser.showAll)
         .overlay(alignment: .bottomTrailing) {
             if store.lastRemoved != nil { UndoToast { store.undoRemove() }.padding(16) }
         }
@@ -51,19 +50,72 @@ struct HistoryView: View {
         } message: {
             Text("Every note is deleted from this \(Device.name), including pinned ones. This can't be undone.")
         }
+        // Never keep listening where you can't see it.
+        .onDisappear {
+            guard let dictation, dictation.isInWindow, dictation.phase.isActive else { return }
+            Task { await dictation.finish() }
+        }
+    }
+
+    @ViewBuilder private var list: some View {
+        let pinned = browser.pinned, notes = browser.notes
+        if pinned.isEmpty, notes.isEmpty {
+            Text(emptyMessage)
+                .font(.system(size: 14))
+                .foregroundStyle(Theme.secondaryText)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    if !pinned.isEmpty { title("Pinned") }
+                    rows(pinned, isDateShown: true)
+                    if !pinned.isEmpty, !notes.isEmpty { title("Today") }
+                    rows(notes, isDateShown: browser.isSearching)
+                    if !browser.picked.isEmpty {
+                        Button("Show all", action: browser.showAll)
+                            .buttonStyle(OutlineButtonStyle())
+                            .keyboardShortcut(.cancelAction)
+                            .padding(.top, 12)
+                            .transition(.opacity)
+                    }
+                }
+                .padding(EdgeInsets(top: 0, leading: 22, bottom: 16, trailing: 14))
+            }
+        }
+    }
+
+    private func rows(_ items: [HistoryItem], isDateShown: Bool) -> some View {
+        ForEach(items) { item in
+            HistoryRow(item: item, isDateShown: isDateShown) {
+                onCopy(item.text)
+            } onTogglePin: {
+                store.togglePin(item.id)
+            } onRemove: {
+                store.remove(item.id)
+            }
+            .onHover { browser.pointed = $0 ? [item.id] : [] }
+            // A new note drops in from the line above.
+            .transition(.offset(y: -24).combined(with: .opacity))
+        }
+    }
+
+    private func title(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(Theme.secondaryText)
+            .padding(.top, 10)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private var emptyMessage: String {
-        if !query.isEmpty { return "Nothing matches that search." }
-        return store.isKept
-            ? "Nothing here yet. \(startHint)"
-            : "History is off. You can turn it on in Settings."
+        if browser.isSearching { return "Nothing matches that search." }
+        return store.isKept ? "Nothing here yet. \(startHint)" : "History is off. You can turn it on in Settings."
     }
 
     private func removeAll() {
         do {
             try store.removeAll()
-            query = ""
+            browser.showToday()
             isDeleteFailing = false
         } catch {
             isDeleteFailing = true
@@ -77,46 +129,6 @@ struct HistoryView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 22)
             .padding(.bottom, 4)
-    }
-
-    @ViewBuilder private func section(_ title: String, _ items: [HistoryItem]) -> some View {
-        if !items.isEmpty {
-            Text(title)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Theme.secondaryText)
-                .padding(.top, 14)
-                .padding(.bottom, 4)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(items) { item in
-                HistoryRow(item: item) {
-                    onCopy(item.text)
-                } onTogglePin: {
-                    store.togglePin(item.id)
-                } onRemove: {
-                    store.remove(item.id)
-                }
-                .transition(.offset(y: -24).combined(with: .opacity))
-            }
-        }
-    }
-}
-
-private struct SearchField: View {
-    @Binding var text: String
-    @FocusState private var isFocused: Bool
-
-    var body: some View {
-        TextField("Search history", text: $text, prompt: Text("Search history").foregroundStyle(Theme.secondaryText))
-            .textFieldStyle(.plain)
-            .font(.system(size: 14))
-            .foregroundStyle(Theme.text)
-            .focused($isFocused)
-            .padding(.horizontal, 12)
-            .frame(height: 36)
-            .background(Theme.raised, in: .rect(cornerRadius: 8))
-            .overlay {
-                RoundedRectangle(cornerRadius: 8).strokeBorder(isFocused ? Theme.secondaryText : Theme.border)
-            }
     }
 }
 

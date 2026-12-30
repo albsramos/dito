@@ -12,6 +12,15 @@ struct ModelStoreTests {
         #expect(store.downloads.isEmpty)
     }
 
+    @Test func downloadAndUseSwitchesOnlyOnceItWorked() async {
+        let store = ModelStore(manager: FakeModelManager(installed: [.parakeetV2]), defaults: temporaryDefaults())
+        await store.download(.parakeetUltra, isUsedAfter: true)
+        #expect(store.defaultModel == .parakeetUltra)
+        let failing = ModelStore(manager: FakeModelManager(installed: [.parakeetV2], isFailing: true), defaults: temporaryDefaults())
+        await failing.download(.parakeetUltra, isUsedAfter: true)
+        #expect(failing.defaultModel == .parakeetV2)
+    }
+
     @Test func failedDownloadExplainsItself() async {
         let store = ModelStore(manager: FakeModelManager(isFailing: true), defaults: temporaryDefaults())
         await store.download(.parakeetV2)
