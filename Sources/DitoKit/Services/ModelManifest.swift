@@ -12,6 +12,11 @@ extension SpeechModel {
         case .parakeetV2: .parakeetV2
         case .parakeetUltra: .parakeetUltra
         case .parakeetRedux: .parakeetRedux
+        case .parakeetUnified: .parakeetUnified
+        case .barkClean: .barkClean
+        case .phonon2: .phonon2
+        case .phonon25: .phonon25
+        case .cohereNano: .cohereNano
         }
     }
 }

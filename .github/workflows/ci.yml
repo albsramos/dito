@@ -86,8 +86,11 @@ jobs:
       - name: Transcribe real speech
         run: |
           say -o /tmp/speech.aiff "The quick brown fox jumps over the lazy dog."
-          dist/Dito.app/Contents/MacOS/Dito --transcribe /tmp/speech.aiff --model redux | tee /tmp/text.txt
-          grep -qi "quick brown fox" /tmp/text.txt
+          for model in redux v2 ultra unified bark-clean phonon-2 phonon-2.5 cohere-nano; do
+            echo "== $model"
+            dist/Dito.app/Contents/MacOS/Dito --transcribe /tmp/speech.aiff --model $model | tee /tmp/text.txt
+            grep -qi "quick brown fox" /tmp/text.txt
+          done
       - name: Check the app's protection
         run: |
           codesign -dv dist/Dito.app 2>&1 | tee /tmp/signature.txt

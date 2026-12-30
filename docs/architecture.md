@@ -42,7 +42,10 @@ focus. Don't turn on `AXManualAccessibility` to get around that: it puts VS Code
 
 ## Speech models
 
-Always load with `SpeechModel.load()`. It compares every file with `ModelManifest`, then uses `AsrModels.loadLocal`.
+`SpeechModel` lists them and says what each one knows. Most are Parakeet or trained from it and share `ParakeetEngine`.
+Parakeet Unified and Cohere have engines of their own, all behind `SpeechEngine`. To add a model, give it a line in each and a manifest.
+
+Always load with `SpeechModel.load()`. It compares every file with `ModelManifest`, then reads from disk only.
 FluidAudio's other loaders may go online, and take whatever files they find. A model that doesn't match throws `DamagedModel`,
 and `ModelStore.discard` removes it.
 

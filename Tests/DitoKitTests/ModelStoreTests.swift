@@ -35,6 +35,13 @@ struct ModelStoreTests {
         store.choose(.portuguese)
         #expect(store.suggested == .parakeetUltra)
         #expect(store.mismatch == "Parakeet v2 doesn't understand Portuguese. Download Parakeet Ultra to dictate in Portuguese.")
+        store.choose(.japanese)
+        #expect(store.suggested == .cohereNano)
+    }
+
+    @Test(arguments: SpokenLanguage.allCases)
+    func everyLanguageHasAModelThatKnowsIt(language: SpokenLanguage) {
+        #expect(SpeechModel.suggested(for: language).understands(language))
     }
 
     @Test func missingDefaultFallsBackToAnInstalledModel() {

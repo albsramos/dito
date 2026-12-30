@@ -43,7 +43,7 @@ struct ModelIntegrityTests {
     @Test(arguments: SpeechModel.allCases)
     func everyModelIsPinned(model: SpeechModel) {
         #expect(model.manifest.revision.count == 40)
-        #expect(model.manifest.files.count >= 18)
+        #expect(model.manifest.files.count >= 13)
         #expect(model.manifest.files.values.allSatisfy { $0.count == 64 })
     }
 }

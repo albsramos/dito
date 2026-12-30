@@ -118,7 +118,7 @@ struct SnapshotTests {
     @Test func settingsMove() async throws {
         let history = HistoryStore(file: temporaryFile(), defaults: temporaryDefaults())
         let models = ModelStore(manager: FakeModelManager(installed: [.parakeetV2]), defaults: temporaryDefaults())
-        let updates = UpdateStore(checker: FakeUpdateChecker(newest: .success(AppVersion("0.3.1"))), current: AppVersion("0.3.1")!)
+        let updates = UpdateStore(checker: FakeUpdateChecker(newest: .success(AppVersion("0.4.0"))), current: AppVersion("0.4.0")!)
         let view = SettingsView(
             store: models, shortcuts: ShortcutStore(defaults: temporaryDefaults()), updates: updates, history: history,
             uninstall: UninstallStore(remover: FakeRemover(), models: models, history: history),

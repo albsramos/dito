@@ -30,6 +30,9 @@ public final class ModelStore {
     /// Set when the default model doesn't know your language.
     public var mismatch: String? {
         guard let defaultModel, !defaultModel.understands(language) else { return nil }
+        guard available.contains(suggested) else {
+            return "Dictating in \(language.title) needs macOS 15 or later."
+        }
         let action = installed.contains(suggested) ? "Switch to \(suggested.title)" : "Download \(suggested.title)"
         return "\(defaultModel.title) doesn't understand \(language.title). \(action) to dictate in \(language.title)."
     }

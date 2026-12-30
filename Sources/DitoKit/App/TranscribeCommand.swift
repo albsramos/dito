@@ -8,7 +8,7 @@ public enum TranscribeCommand {
             arguments.firstIndex(of: flag).flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
         }
         guard let path = value(after: "--transcribe") else {
-            print("Usage: Dito --transcribe <audio file> [--model v2|ultra|redux]")
+            print("Usage: Dito --transcribe <audio file> [--model \(SpeechModel.allCases.map(\.rawValue).joined(separator: "|"))]")
             return 2
         }
         let name = value(after: "--model") ?? SpeechModel.parakeetRedux.rawValue
