@@ -118,7 +118,7 @@ private struct NotchCopyButton: View {
     @State private var isCopied = false
 
     var body: some View {
-        NotchIconButton(title: isCopied ? "Copied" : "Copy", systemImage: isCopied ? "checkmark" : "square.on.square") {
+        NotchIconButton(title: isCopied ? "Copied" : "Copy", systemImage: isCopied ? "checkmark" : "square.fill.on.square.fill") {
             action()
             copies += 1
         }

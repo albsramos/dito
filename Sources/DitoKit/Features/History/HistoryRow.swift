@@ -40,7 +40,7 @@ struct HistoryRow: View {
                     .foregroundStyle(Theme.secondaryText)
                 Spacer()
                 HStack(spacing: 2) {
-                    IconButton(title: isCopied ? "Copied" : "Copy", systemImage: isCopied ? "checkmark" : "square.on.square", action: copy)
+                    IconButton(title: isCopied ? "Copied" : "Copy", systemImage: isCopied ? "checkmark" : "square.fill.on.square.fill", action: copy)
                     IconButton(title: item.isPinned ? "Unpin" : "Pin", systemImage: item.isPinned ? "pin.slash.fill" : "pin.fill", action: onTogglePin)
                     IconButton(title: "Delete", systemImage: "trash.fill", action: onRemove)
                 }
