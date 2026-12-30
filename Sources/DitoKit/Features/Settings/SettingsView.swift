@@ -8,13 +8,37 @@ struct SettingsView: View {
     let history: HistoryStore
     let uninstall: UninstallStore
     let permissions: PermissionStore
+    @State private var isNarrow = false
+    @Environment(\.accessibilityReduceMotion) private var isMotionReduced
+
+    /// Whatever makes a tile taller or shorter. The tiles below then slide instead of jumping.
+    private struct Change: Equatable {
+        let isNarrow: Bool
+        let update: UpdateStore.State
+        let language: SpokenLanguage
+        let models: Set<SpeechModel>
+        let isDownloading: Bool
+        let isHistoryKept: Bool
+        let permissions: [Permission: Permission.Status]
+        let notices: [String?]
+    }
+
+    private var change: Change {
+        Change(
+            isNarrow: isNarrow, update: updates.state, language: store.language, models: store.installed,
+            isDownloading: !store.downloads.isEmpty, isHistoryKept: history.isKept, permissions: permissions.statuses,
+            notices: [store.errorMessage, store.mismatch, shortcuts.problem, uninstall.problem])
+    }
+
+    private var motion: Animation? { isMotionReduced ? nil : .smooth(duration: 0.35) }
 
     var body: some View {
         ScrollViewReader { reader in
             ScrollView { tiles }
-                // The menu bar can start a check, so bring the answer into view.
+                .onGeometryChange(for: Bool.self) { $0.size.width < 480 } action: { isNarrow = $0 }
+                // The menu bar can start a check, so bring the answer into view. If you can see it already, nothing moves.
                 .onChange(of: updates.state, initial: true) { _, state in
-                    if state != .idle { reader.scrollTo("updates", anchor: .bottom) }
+                    if state != .idle { withAnimation(motion) { reader.scrollTo("updates") } }
                 }
         }
         .onDisappear(perform: updates.forget)
@@ -23,13 +47,17 @@ struct SettingsView: View {
     private var tiles: some View {
         VStack(spacing: 12) {
             Tile { ModelPicker(store: store) }
-            HStack(spacing: 12) {
-                PictureTile(title: "Start and finish", caption: shortcuts.problem ?? "Click the keys to change them. Esc cancels.") {
+            let pair = isNarrow ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+            pair {
+                PictureTile(
+                    title: "Start and finish", caption: shortcuts.problem ?? "Click the keys to change them. Esc cancels.",
+                    isRow: isNarrow
+                ) {
                     ShortcutRecorder(store: shortcuts)
                 }
                 PictureTile(
                     title: "Your voice stays on this Mac",
-                    caption: "Dito only goes online when you download a model or check for updates."
+                    caption: "Dito only goes online when you download a model or check for updates.", isRow: isNarrow
                 ) { MacPicture() }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -38,9 +66,9 @@ struct SettingsView: View {
             Tile { UpdateRow(store: updates) }.id("updates")
             Tile { UninstallRow(store: uninstall) }
         }
-        .frame(maxWidth: 900)
         .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .inColumn()
+        .animation(motion, value: change)
     }
 }
 
@@ -51,7 +79,9 @@ private struct Tile<Content: View>: View {
         content
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.sidebar, in: .rect(cornerRadius: 14))
+            .background(Theme.sidebar)
+            // While a tile opens, its content never shows outside it.
+            .clipShape(.rect(cornerRadius: 14))
             .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.rule) }
     }
 }
@@ -59,18 +89,24 @@ private struct Tile<Content: View>: View {
 private struct PictureTile<Picture: View>: View {
     let title: String
     let caption: String
+    /// The picture next to the words instead of above them.
+    let isRow: Bool
     @ViewBuilder let picture: Picture
 
     var body: some View {
         Tile {
-            VStack(alignment: .leading, spacing: 3) {
-                picture.frame(maxWidth: .infinity).frame(height: 92)
-                Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text).padding(.top, 8)
-                Text(caption)
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
+            let layout = isRow ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 11))
+            layout {
+                picture.frame(minWidth: 148, maxWidth: isRow ? nil : .infinity).frame(height: isRow ? 78 : 92)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text)
+                    Text(caption)
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if !isRow { Spacer(minLength: 0) }
             }
         }
     }

@@ -59,7 +59,11 @@ which notes a click means, and `HistoryBrowser` keeps the day, the search and th
 30 frames a second and stops while you use another app.
 
 `WindowGlass` lets a little of the desktop through. On a wide window the day's line uses all of it, while notes and
-settings stop growing so they stay readable.
+settings stop at `Theme.columnWidth` and stay in the middle. Under 600 points the side panel folds to its icons.
+
+Notes blur and fade as they slide under the line, which is `ScrollEdge`.
+
+In Settings, `SettingsView.Change` lists what can make a tile taller. Add to it when a tile can grow, or the tiles below jump.
 
 The window's Talk button starts a dictation with `isInWindow`. Its words only go to history, because there's nothing to type into,
 and the notch stays closed while the day's line becomes the live wave. Leaving the page or closing the window finishes it,

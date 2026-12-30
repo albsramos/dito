@@ -144,7 +144,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
-        window.contentMinSize = NSSize(width: 640, height: 520)
+        window.contentMinSize = NSSize(width: 460, height: 440)
         window.contentView = NSHostingView(rootView: view)
         window.delegate = self
         window.center()

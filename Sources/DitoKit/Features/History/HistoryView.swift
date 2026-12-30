@@ -9,6 +9,7 @@ struct HistoryView: View {
     let onCopy: (String) -> Void
     @State private var browser: HistoryBrowser
     @State private var height = 0.0
+    @State private var edge = 0.0
     @State private var isAskingToDelete = false
     @State private var isDeleteFailing = false
     @Environment(\.accessibilityReduceMotion) private var isMotionReduced
@@ -95,14 +96,19 @@ struct HistoryView: View {
                     }
                 }
                 .padding(EdgeInsets(top: 0, leading: 22, bottom: 16, trailing: 14))
+                .inColumn()
+                .onGeometryChange(for: Double.self) {
+                    ScrollEdge.strength(contentTop: $0.frame(in: .scrollView).minY)
+                } action: { edge = $0 }
             }
+            .fadesAtScrollEdge(edge)
         }
     }
 
     private func rows(_ items: [HistoryItem], isDateShown: Bool) -> some View {
         let search = Search(browser.query)
         return ForEach(items) { item in
-            HistoryRow(item: item, isDateShown: isDateShown, search: search) {
+            HistoryRow(item: item, isDateShown: isDateShown, search: search, edge: edge) {
                 onCopy(item.text)
             } onTogglePin: {
                 store.togglePin(item.id)
@@ -120,6 +126,7 @@ struct HistoryView: View {
             .font(.system(size: 13, weight: .medium))
             .foregroundStyle(Theme.secondaryText)
             .padding(.top, 10)
+            .blursAtScrollEdge(edge)
             .accessibilityAddTraits(.isHeader)
     }
 
@@ -145,6 +152,7 @@ struct HistoryView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 22)
             .padding(.bottom, 4)
+            .inColumn()
     }
 }
 

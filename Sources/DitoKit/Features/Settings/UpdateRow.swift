@@ -9,13 +9,13 @@ struct UpdateRow: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.text)
-                if let detail {
-                    Text(detail)
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                // There's always a second line, so an answer changes the words and moves nothing.
+                Text(detail)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .contentTransition(.opacity)
             Spacer()
             action
         }
@@ -26,9 +26,9 @@ struct UpdateRow: View {
         if case .available(let version) = store.state { "Dito \(version.title) is available" } else { "Dito \(store.current.title)" }
     }
 
-    private var detail: String? {
+    private var detail: String {
         switch store.state {
-        case .idle, .checking: nil
+        case .idle, .checking: "Dito looks for a new version only when you ask."
         case .upToDate: "You have the latest version."
         case .failed: "Couldn't check. Make sure you're online and try again."
         case .available: "You have \(store.current.title). Once it's downloaded, quit Dito, open the file and drag the new Dito to Applications."
@@ -40,10 +40,20 @@ struct UpdateRow: View {
             Button("Download") { openURL(UpdateStore.download) }
                 .buttonStyle(PrimaryButtonStyle())
                 .frame(width: 110)
+                .transition(.opacity)
         } else {
-            Button(store.state == .checking ? "Checking" : "Check for updates") { Task { await store.check() } }
-                .buttonStyle(OutlineButtonStyle())
-                .disabled(store.state == .checking)
+            let isChecking = store.state == .checking
+            Button { Task { await store.check() } } label: {
+                // Both words take their place, so the button keeps its width.
+                ZStack {
+                    Text("Check for updates").opacity(isChecking ? 0 : 1)
+                    Text("Checking").opacity(isChecking ? 1 : 0)
+                }
+            }
+            .buttonStyle(OutlineButtonStyle())
+            .disabled(isChecking)
+            .accessibilityLabel(isChecking ? "Checking" : "Check for updates")
+            .transition(.opacity)
         }
     }
 }

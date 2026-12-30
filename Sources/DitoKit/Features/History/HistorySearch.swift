@@ -6,12 +6,14 @@ struct HistorySearch: View {
     @Binding var text: String
     /// Someone asked for it, so it stays open without the pointer.
     @Binding var isAsked: Bool
+    /// On a line of its own, as wide as the window.
+    var isAlwaysOpen = false
     @State private var isHovered = false
     @State private var isHeldOpen = false
     @FocusState private var isFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var isMotionReduced
 
-    private var isOpen: Bool { isAsked || isHeldOpen || isFocused || !text.isEmpty }
+    private var isOpen: Bool { isAlwaysOpen || isAsked || isHeldOpen || isFocused || !text.isEmpty }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -22,7 +24,7 @@ struct HistorySearch: View {
                 if !text.isEmpty { IconButton(title: "Clear search", systemImage: "xmark", action: close) }
             }
         }
-        .frame(maxWidth: isOpen ? 300 : nil)
+        .frame(maxWidth: isAlwaysOpen ? .infinity : isOpen ? 300 : nil)
         .background(isOpen ? Theme.raised : .clear, in: .rect(cornerRadius: 8))
         .overlay {
             RoundedRectangle(cornerRadius: 8)

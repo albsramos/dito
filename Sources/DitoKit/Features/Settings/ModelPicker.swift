@@ -17,7 +17,7 @@ struct ModelPicker: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("I speak").font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.text)
+                Text("Preferred language").font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.text)
                 Spacer()
                 LanguagePicker(selection: store.language, onSelect: store.choose)
             }
@@ -29,14 +29,15 @@ struct ModelPicker: View {
             }
             if isOpen { list.padding(.top, 8).transition(.opacity) }
         }
-        .animation(isMotionReduced ? nil : .smooth(duration: 0.35), value: isOpen)
-        .animation(isMotionReduced ? nil : .smooth(duration: 0.3), value: candidate)
-        .animation(isMotionReduced ? nil : .smooth(duration: 0.3), value: store.downloads.isEmpty)
+        .animation(motion, value: store.downloads.isEmpty)
     }
+
+    private var motion: Animation? { isMotionReduced ? nil : .smooth(duration: 0.35) }
 
     private var current: some View {
         Button {
-            isOpen.toggle()
+            // Not `.animation(_:value:)`, which would leave everything below the list to jump.
+            withAnimation(motion) { isOpen.toggle() }
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
@@ -71,6 +72,15 @@ struct ModelPicker: View {
         .padding(.horizontal, -8)
     }
 
+    private func pick(_ model: SpeechModel) {
+        if store.installed.contains(model) {
+            store.makeDefault(model)
+            candidate = nil
+        } else {
+            candidate = candidate == model ? nil : model
+        }
+    }
+
     private var matching: [SpeechModel] {
         store.available.filter { query.isEmpty || "\($0.title) \($0.summary)".localizedStandardContains(query) }
     }
@@ -89,12 +99,7 @@ struct ModelPicker: View {
                 .accessibilityAddTraits(.isHeader)
             ForEach(models) { model in
                 ModelRow(store: store, model: model, isCandidate: model == candidate) {
-                    if store.installed.contains(model) {
-                        store.makeDefault(model)
-                        candidate = nil
-                    } else {
-                        candidate = candidate == model ? nil : model
-                    }
+                    withAnimation(motion) { pick(model) }
                 }
             }
         }

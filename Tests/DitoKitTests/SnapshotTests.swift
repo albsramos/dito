@@ -40,6 +40,13 @@ struct SnapshotTests {
             try await save(view, "settings-all-\(scheme)", size: CGSize(width: 760, height: 1060), scheme: scheme)
             await updates.check()
             try await save(view, "settings-update-\(scheme)", size: size, scheme: scheme)
+            updates.forget()
+            try await save(view, "settings-wide-\(scheme)", size: CGSize(width: 1720, height: 900), scheme: scheme)
+            try await save(view, "settings-small-\(scheme)", size: CGSize(width: 460, height: 720), scheme: scheme)
+            state.page = .history
+            try await save(view, "history-small-\(scheme)", size: CGSize(width: 460, height: 560), scheme: scheme)
+            state.toggleSidebar()
+            try await save(view, "history-folded-\(scheme)", size: size, scheme: scheme, scrolledTo: 74)
         }
         let fresh = ModelStore(manager: FakeModelManager(), defaults: temporaryDefaults())
         try await save(WelcomeView(store: fresh).background(Theme.background), "welcome", size: CGSize(width: 760, height: 560), scheme: .light)
@@ -105,9 +112,60 @@ struct SnapshotTests {
         await finish.value
     }
 
-    private func save(_ view: some View, _ name: String, size: CGSize, scheme: ColorScheme) async throws {
+    /// Films what used to jump: opening the model list, and the answer about updates.
+    @Test func settingsMove() async throws {
+        let history = HistoryStore(file: temporaryFile(), defaults: temporaryDefaults())
+        let models = ModelStore(manager: FakeModelManager(installed: [.parakeetV2]), defaults: temporaryDefaults())
+        let updates = UpdateStore(checker: FakeUpdateChecker(newest: .success(AppVersion("0.3.1"))), current: AppVersion("0.3.1")!)
+        let view = SettingsView(
+            store: models, shortcuts: ShortcutStore(defaults: temporaryDefaults()), updates: updates, history: history,
+            uninstall: UninstallStore(remover: FakeRemover(), models: models, history: history),
+            permissions: PermissionStore(manager: FakePermissions(statuses: [.accessibility: .allowed, .microphone: .allowed])))
+        let window = makeWindow(view.background(Theme.background), size: CGSize(width: 560, height: 960), scheme: .dark)
+        try await Task.sleep(for: .milliseconds(500))
+        try capture(window, "move-1")
+        await updates.check()
+        try await Task.sleep(for: .milliseconds(600))
+        try capture(window, "move-2-latest")
+        click(window, at: CGPoint(x: 300, y: 130))
+        for step in 3...5 {
+            try await Task.sleep(for: .milliseconds(90))
+            try capture(window, "move-\(step)")
+        }
+        try await Task.sleep(for: .milliseconds(600))
+        try capture(window, "move-6-open")
+        window.orderOut(nil)
+    }
+
+    /// `point` is measured from the top left.
+    private func click(_ window: NSWindow, at point: CGPoint) {
+        let place = CGPoint(x: point.x, y: window.frame.height - point.y)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            guard let event = NSEvent.mouseEvent(
+                with: type, location: place, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { continue }
+            window.sendEvent(event)
+        }
+    }
+
+    private func scroll(_ view: NSView?, to offset: Double) {
+        guard let view else { return }
+        if let list = view as? NSScrollView {
+            list.contentView.scroll(to: CGPoint(x: 0, y: offset))
+            list.reflectScrolledClipView(list.contentView)
+        }
+        view.subviews.forEach { scroll($0, to: offset) }
+    }
+
+    private func save(
+        _ view: some View, _ name: String, size: CGSize, scheme: ColorScheme, scrolledTo offset: Double? = nil
+    ) async throws {
         let window = makeWindow(view.background(Theme.background), size: size, scheme: scheme)
         try await Task.sleep(for: .milliseconds(400))
+        if let offset {
+            scroll(window.contentView, to: offset)
+            try await Task.sleep(for: .milliseconds(300))
+        }
         try capture(window, name)
         window.orderOut(nil)
     }

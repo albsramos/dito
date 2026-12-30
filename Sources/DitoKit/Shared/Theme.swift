@@ -15,6 +15,9 @@ enum Theme {
     /// For primary buttons only.
     static let accent = Color(hex: 0x1F5CFF)
 
+    /// Notes and settings grow to this width, then stay in the middle of a wider window.
+    static let columnWidth = 1080.0
+
     /// The wave's threads on a white window, deep enough to see.
     static let waveOnLight: [Color] = [0xF2542D, 0xF0A020, 0x1E9BD7, 0xE8577A, 0x7A6BD8].map { Color(hex: $0) }
 

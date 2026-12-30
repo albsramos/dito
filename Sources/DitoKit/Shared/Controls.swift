@@ -1,5 +1,10 @@
 import SwiftUI
 
+extension View {
+    /// In the middle of a wide window, and never too wide to read.
+    func inColumn() -> some View { frame(maxWidth: Theme.columnWidth).frame(maxWidth: .infinity) }
+}
+
 /// A small square button with only an icon.
 struct IconButton: View {
     let title: String
@@ -54,6 +59,7 @@ struct AccentPill: View {
             Text(title)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.white)
+                .fixedSize()
                 .padding(.horizontal, 18)
                 .frame(height: 32)
                 .background(Theme.accent.opacity(isBusy ? 0.6 : 1), in: .capsule)

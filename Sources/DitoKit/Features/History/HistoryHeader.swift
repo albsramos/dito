@@ -8,6 +8,10 @@ struct HistoryHeader: View {
     let lineHeight: Double
     let isDeleteShown: Bool
     let onDeleteAll: () -> Void
+    @State private var width = 0.0
+
+    /// Too little room for the search next to the buttons, so it gets its own line.
+    private var isNarrow: Bool { dictation != nil && width > 0 && width < 540 }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -23,14 +27,20 @@ struct HistoryHeader: View {
                     .accessibilityAddTraits(.isHeader)
                 arrow("Day after", "chevron.right", to: browser.newer)
                 Spacer(minLength: 0).layoutPriority(-1)
-                HistorySearch(text: $browser.query, isAsked: $browser.isSearchAsked)
+                if !isNarrow { HistorySearch(text: $browser.query, isAsked: $browser.isSearchAsked) }
                 if isDeleteShown { IconButton(title: "Delete all", systemImage: "trash.fill", action: onDeleteAll) }
                 if let dictation { TalkButtons(store: dictation, onStart: browser.showToday) }
             }
             .padding(EdgeInsets(top: 12, leading: 14, bottom: 4, trailing: 14))
+            .inColumn()
+            if isNarrow {
+                HistorySearch(text: $browser.query, isAsked: $browser.isSearchAsked, isAlwaysOpen: true)
+                    .padding(EdgeInsets(top: 4, leading: 14, bottom: 8, trailing: 14))
+            }
             line
             caption.frame(minHeight: 24, alignment: .top)
         }
+        .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
     }
 
     private var line: some View {

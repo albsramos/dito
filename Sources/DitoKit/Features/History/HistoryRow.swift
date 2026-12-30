@@ -6,6 +6,8 @@ struct HistoryRow: View {
     /// Off where the day is already clear.
     let isDateShown: Bool
     let search: Search
+    /// See `ScrollEdge`.
+    let edge: Double
     let onCopy: () -> Void
     let onTogglePin: () -> Void
     let onRemove: () -> Void
@@ -14,9 +16,8 @@ struct HistoryRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
-            NoteWave(item: item, isMoving: isHovered).frame(width: Self.waveWidth, height: 44).padding(.top, -4)
-            // On a very wide window the lines stay readable and the buttons stay near the words.
-            details.frame(maxWidth: 820)
+            NoteWave(item: item, isMoving: isHovered).frame(width: Self.waveWidth, height: 44).padding(.top, -4).blursAtScrollEdge(edge)
+            details
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 12)
@@ -33,7 +34,7 @@ struct HistoryRow: View {
 
     private var details: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ExpandableText(text: item.text, search: search)
+            ExpandableText(text: item.text, search: search).blursAtScrollEdge(edge)
             HStack(spacing: 10) {
                 Text(isDateShown ? Self.dates.string(from: item.createdAt) : item.createdAt.formatted(date: .omitted, time: .shortened))
                     .font(.system(size: 13))
@@ -46,6 +47,7 @@ struct HistoryRow: View {
                 }
             }
             .frame(height: 32)
+            .blursAtScrollEdge(edge)
         }
     }
 

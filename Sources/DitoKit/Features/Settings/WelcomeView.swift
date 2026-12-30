@@ -19,7 +19,7 @@ struct WelcomeView: View {
                 .foregroundStyle(Theme.secondaryText)
                 .padding(.top, 8)
             HStack {
-                Text("I speak").font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.text)
+                Text("Preferred language").font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.text)
                 Spacer()
                 LanguagePicker(selection: store.language) { language in
                     store.choose(language)
