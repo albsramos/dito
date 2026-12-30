@@ -19,7 +19,10 @@ struct SnapshotTests {
         for scheme in [ColorScheme.light, .dark] {
             try await save(
                 ModelPicker(store: models, isOpen: true).padding(16).background(Theme.background), "models-\(scheme)",
-                size: CGSize(width: 560, height: 440), scheme: scheme)
+                size: CGSize(width: 560, height: 480), scheme: scheme)
+            try await save(
+                ModelPicker(store: models, isOpen: true).padding(16).background(Theme.background), "models-scrolled-\(scheme)",
+                size: CGSize(width: 560, height: 480), scheme: scheme, scrolledTo: 90)
             let state = MainViewState(defaults: temporaryDefaults())
             state.choose(scheme)
             let updates = UpdateStore(checker: FakeUpdateChecker(newest: .success(AppVersion("0.4.0"))), current: AppVersion("0.3.0")!)

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Your language and speech model. One line that opens into a list, so it works for three models or twenty.
+/// Your language and speech model. One line that opens into a list that scrolls, so it works for three models or twenty.
 /// Picking a model you have switches at once. The others offer a download first.
 struct ModelPicker: View {
     let store: ModelStore
@@ -65,9 +65,19 @@ struct ModelPicker: View {
         VStack(alignment: .leading, spacing: 0) {
             // A short list doesn't need it.
             if store.available.count > 8 { SearchField(name: "Search models", text: $query).padding(.top, 6) }
-            section("On this \(Device.name)", matching.filter(store.installed.contains))
-            section("Suggested for \(store.language.title)", others.filter { $0 == store.suggested })
-            section("More for \(store.language.title)", others.filter { $0 != store.suggested })
+            ScrollViewReader { reader in
+                FadingScroll(maxHeight: 300) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        section("On this \(Device.name)", matching.filter(store.installed.contains))
+                        section("Suggested for \(store.language.title)", others.filter { $0 == store.suggested })
+                        section("More for \(store.language.title)", others.filter { $0 != store.suggested })
+                    }
+                }
+                .onChange(of: candidate) { _, model in
+                    // Its download button may have opened under the edge.
+                    if let model { withAnimation(motion) { reader.scrollTo(model.id) } }
+                }
+            }
         }
         .padding(.horizontal, -8)
     }
