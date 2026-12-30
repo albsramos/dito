@@ -20,7 +20,6 @@ public enum SpeechModel: String, CaseIterable, Identifiable, Sendable {
     case parakeetUltra = "ultra"
     case parakeetRedux = "redux"
     case parakeetUnified = "unified"
-    case barkClean = "bark-clean"
     case phonon2 = "phonon-2"
     case phonon25 = "phonon-2.5"
     case cohereNano = "cohere-nano"
@@ -60,7 +59,6 @@ public enum SpeechModel: String, CaseIterable, Identifiable, Sendable {
         case .parakeetUltra: ("Parakeet Ultra", "The most accurate", 630, .european)
         case .parakeetRedux: ("Parakeet Redux", "The smallest, a little less accurate", 220, .european)
         case .parakeetUnified: ("Parakeet Unified", "Very accurate, slower on long notes", 610, .english)
-        case .barkClean: ("Bark Clean", "Leaves out ums, false starts and repeated words", 450, .english)
         case .phonon2: ("Phonon 2", "The fastest, a little less accurate", 380, .english)
         case .phonon25: ("Phonon 2.5", "Nearly as accurate as Ultra, half the size", 360, .european)
         case .cohereNano: ("Cohere Nano", "Also knows Arabic and Asian languages", 450, .worldwide)

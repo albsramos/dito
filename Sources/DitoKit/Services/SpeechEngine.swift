@@ -73,7 +73,6 @@ extension SpeechModel {
         case .parakeetUltra: .parakeetUltra
         case .parakeetRedux: .parakeetRedux
         case .parakeetUnified: .parakeetUnified
-        case .barkClean: .bark3Clean
         case .phonon2: .phonon2
         case .phonon25: .phonon25
         case .cohereNano: .cohereTranscribe2NanoCoreml
@@ -97,7 +96,6 @@ extension SpeechModel {
         case .parakeetV2: try await ParakeetEngine(folder: folder, version: .v2)
         case .parakeetUltra: try await ParakeetEngine(folder: folder, version: .ultra)
         case .parakeetRedux: try await ParakeetEngine(folder: folder, version: .redux)
-        case .barkClean: try await ParakeetEngine(folder: folder, version: .bark3Clean)
         case .phonon2: try await ParakeetEngine(folder: folder, version: .phonon2)
         case .phonon25: try await ParakeetEngine(folder: folder, version: .phonon25)
         case .parakeetUnified: try await UnifiedEngine(folder: folder)

@@ -118,7 +118,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: [v2, ultra, unified, bark-clean, phonon-2, phonon-2.5, cohere-nano]
+        model: [v2, ultra, unified, phonon-2, phonon-2.5, cohere-nano]
     env:
       MODEL: ${{ matrix.model }}
     steps:
@@ -129,7 +129,11 @@ jobs:
         run: |
           ditto -x -k Dito.zip .
           say -o speech.aiff "The quick brown fox jumps over the lazy dog."
-          Dito.app/Contents/MacOS/Dito --transcribe speech.aiff --model "$MODEL" | tee text.txt
+          # These Macs have no Neural Engine, so preparing Phonon can hit Core ML's two minute limit. Only that is tried again.
+          for try in 1 2 3; do
+            Dito.app/Contents/MacOS/Dito --transcribe speech.aiff --model "$MODEL" 2>&1 | tee text.txt
+            grep -q "Timeout occurred" text.txt || break
+          done
           grep -qi "quick brown fox" text.txt
       - name: Transcribe a minute of speech
         run: |
