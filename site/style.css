@@ -1,18 +1,21 @@
 :root { color-scheme: dark; --dim: #a3a3a3; }
 * { box-sizing: border-box; min-width: 0; }
 body { margin: 0; background: #000; color: #fafafa; font: 17px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", sans-serif; overflow-x: clip; -webkit-font-smoothing: antialiased; }
+svg[hidden] { display: none; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid #5cd6ff; outline-offset: 3px; border-radius: 6px; }
 kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 42px; padding: 0 13px; border: 1px solid #3a3a3a; border-bottom-width: 3px; border-radius: 10px; background: #1c1c1f; font: 600 15px/1 inherit; font-family: inherit; }
 
 /* The page starts inside the notch. notch.js zooms out of it as you scroll. */
 #stage { height: 100svh; min-height: 640px; }
-.js #stage { height: 400vh; }
+.js #stage { height: 680vh; }
 #view { position: sticky; top: 0; height: 100svh; min-height: 640px; overflow: hidden; }
 .js #view { min-height: 0; }
 #notch { position: absolute; top: 0; left: 50%; width: 100%; height: 100%; transform: translateX(-50%); overflow: hidden; background: #000; }
 #light { position: absolute; inset: 0; width: 100%; height: 100%; }
-#words { position: absolute; left: 6%; right: 6%; bottom: 12%; margin: 0; text-align: center; line-height: 1.4; opacity: 0; }
+/* The last two lines are clear. Older ones roll up and fade before they reach the light. */
+#words { position: absolute; left: 5%; right: 5%; bottom: 10%; height: 4.2em; margin: 0; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; text-align: center; line-height: 1.4; opacity: 0; mask: linear-gradient(#0000 8%, #0004 26%, #000 38%); }
+#words > span { flex: none; }
 
 #hero { position: absolute; top: 0; left: 50%; width: 100vw; height: 100%; transform: translateX(-50%); display: flex; flex-direction: column; }
 #hero header, footer { display: flex; justify-content: space-between; align-items: center; padding: 18px max(5vw, 20px); }
@@ -37,16 +40,8 @@ small { font-size: 15px; color: var(--dim); }
 #screen { position: relative; background: #c4504a url(glow.jpg) 62% 50% / cover; width: 100%; height: 100%; overflow: hidden; border-radius: 1.4em; }
 #mac::before { content: ""; position: absolute; inset: -.9em; border-radius: 2.2em; background: #000; box-shadow: 0 0 0 .16em #3d3d42; }
 #menubar { position: absolute; inset: 0 0 auto; height: 2.2em; display: flex; align-items: center; gap: 1.4em; padding-left: 1.8em; background: #0003; color: #fff; font-size: 1em; }
-#letter { position: absolute; left: 21%; right: 21%; top: 59%; height: 33%; border-radius: 1em; background: #fff; color: #09090b; box-shadow: 0 1.4em 3.4em #0005; font-size: 1.12em; }
-#letter div { display: flex; gap: .5em; padding: .9em 1em; border-bottom: 1px solid #e4e4e7; }
-#letter i { width: .8em; height: .8em; border-radius: 50%; background: #ff5f57; }
-#letter i:nth-child(2) { background: #febc2e; } #letter i:nth-child(3) { background: #28c840; }
-#letter p { margin: 1em 1.4em 0; line-height: 1.45; }
-#letter em { display: inline-block; width: 2px; height: 1.1em; margin-left: 1px; background: #09090b; vertical-align: -.18em; }
-
 /* On phones and upright tablets the screen stands up too, so it fits without being cut off. */
 .tall #menubar { display: none; }
-.tall #letter { left: 7%; right: 7%; top: 47%; height: 33%; }
 
 section { max-width: 1040px; margin: 0 auto; padding: 64px max(5vw, 20px); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 20px 64px; }
 section + section { border-top: 1px solid #262626; }
