@@ -18,7 +18,7 @@ struct NotchTranscript: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.8)))
                 }
                 pauseButton.padding(.trailing, 4)
-                NotchDoneButton(isFinishing: store.phase == .finishing) { Task { await store.finish() } }
+                DoneButton(isFinishing: store.phase == .finishing) { Task { await store.finish() } }
             }
         }
         .padding(.horizontal, 22)
@@ -154,7 +154,7 @@ private struct NotchCopyButton: View {
     }
 }
 
-private struct NotchDoneButton: View {
+struct DoneButton: View {
     let isFinishing: Bool
     let action: () -> Void
 

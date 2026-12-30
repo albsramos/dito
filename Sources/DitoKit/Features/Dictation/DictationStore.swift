@@ -20,6 +20,8 @@ public final class DictationStore {
     }
     public private(set) var transcript = ""
     public var mode: DictationMode = .dictate
+    /// Started from Dito's own window, where there's nothing to type into. Always a note, and the notch stays closed.
+    public private(set) var isInWindow = false
 
     @ObservationIgnored public var onPhaseChange: ((DictationPhase) -> Void)?
     /// Called when there's no speech model yet.
@@ -59,7 +61,7 @@ public final class DictationStore {
         }
     }
 
-    public func start() async {
+    public func start(inWindow: Bool = false) async {
         guard !phase.isActive, phase != .finishing else { return }
         guard let model = models.defaultModel else {
             onSetupNeeded?()
@@ -67,7 +69,8 @@ public final class DictationStore {
         }
         session += 1
         let current = session
-        inserter.rememberTarget()
+        isInWindow = inWindow
+        if !inWindow { inserter.rememberTarget() }
         guard await recorder.requestPermission() else {
             if current == session {
                 onMicrophoneNeeded?()
@@ -93,7 +96,7 @@ public final class DictationStore {
     public func finish() async {
         guard phase.isActive, let model = models.defaultModel else { return }
         let current = session
-        let mode = mode
+        let mode = savedMode
         let samples = recorder.stop()
         phase = .finishing
 
@@ -117,7 +120,7 @@ public final class DictationStore {
         }
 
         transcript = text
-        history.add(text, mode: mode)
+        history.add(text, mode: mode, voice: VoiceShape.measure(samples, rate: SampleConverter.sampleRate))
         let isCopied = mode.isTyped ? await inserter.insert(text) == .copied : copyIfNotKept(text)
         await show(.finished(message: isCopied ? Self.copied : "Dito."), in: current)
     }
@@ -160,16 +163,18 @@ public final class DictationStore {
     private func close() async -> Bool {
         guard phase == .paused, let model = models.defaultModel else { return false }
         let live = transcript
-        let mode = mode
+        let mode = savedMode
         session += 1
         let samples = recorder.stop()
         phase = .idle
         let final = (try? await transcriber.transcribe(samples, with: model)) ?? ""
         let text = final.isEmpty ? live : final
         guard !text.isEmpty else { return false }
-        history.add(text, mode: mode)
+        history.add(text, mode: mode, voice: VoiceShape.measure(samples, rate: SampleConverter.sampleRate))
         return copyIfNotKept(text)
     }
+
+    private var savedMode: DictationMode { isInWindow ? .note : mode }
 
     private func copyIfNotKept(_ text: String) -> Bool {
         guard !history.isKept else { return false }

@@ -49,6 +49,16 @@ and `ModelStore.discard` removes it.
 The first load takes seconds, so `FluidModelManager.download` does it straight after the files arrive. FluidAudio counts the
 download as the first half of the work, so the manager turns its progress into `ModelDownload`: downloading, then preparing.
 
+## The wave
+
+`WaveMotion` works out how present and how loud the wave is, and `WaveThreads` draws it. The notch, the window and every
+note share both. In the window it rests at 30 frames a second and stops while you use another app.
+
+Clicking the window's wave starts a dictation with `isInWindow`. It's always a note, because there's nothing to type into,
+and the notch stays closed. Leaving the page or closing the window finishes it, so the mic is never on out of sight.
+
+`VoiceShape` turns a recording into at most 24 loudness numbers, which history keeps so a note can draw its own wave.
+
 ## History off
 
 `HistoryStore.add` does nothing when history is off. Words that would only have gone to history, such as a note or a

@@ -38,6 +38,20 @@ struct DictationStoreTests {
         #expect(history.items.map(\.mode) == [.note])
     }
 
+    @Test func talkingInTheWindowSavesANoteAndTypesNothing() async {
+        let store = makeStore()
+        await store.start(inWindow: true)
+        #expect(store.isInWindow)
+        await store.finish()
+        #expect(inserter.inserted.isEmpty && inserter.rememberedTargets == 0)
+        #expect(history.items.map(\.mode) == [.note])
+        #expect(history.items.first?.voice?.isEmpty == false)
+        // The next one from the shortcut types again.
+        await store.start()
+        #expect(!store.isInWindow && store.mode == .dictate)
+        store.cancel()
+    }
+
     @Test func showsWordsWhileTalking() async throws {
         let store = makeStore()
         await store.start()

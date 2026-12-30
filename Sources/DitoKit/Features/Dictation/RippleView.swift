@@ -44,44 +44,7 @@ struct RippleView: View {
         // Unrolls from the middle.
         let width = (size.width - 16) * (0.12 + 0.88 * presence)
         let left = (size.width - width) / 2
-        context.blendMode = .plusLighter
-        let strength = min(1, presence)
-
-        for (index, color) in Theme.Notch.ripple.enumerated() {
-            let k = Double(index)
-            func swing(_ u: Double) -> Double {
-                pow(sin(.pi * u), 2.2) * sin(u * (10 + k * 2.6) + time * (3.2 + k * 0.7) + k * 1.3)
-            }
-            func shading(_ stops: [Gradient.Stop]) -> GraphicsContext.Shading {
-                .linearGradient(
-                    Gradient(stops: stops),
-                    startPoint: CGPoint(x: left, y: 0), endPoint: CGPoint(x: left + width, y: 0))
-            }
-            var path = Path()
-            for step in 0...110 {
-                let u = Double(step) / 110
-                let point = CGPoint(x: left + width * u, y: centre + swing(u) * loudness * room * 31)
-                step == 0 ? path.move(to: point) : path.addLine(to: point)
-            }
-
-            // The line glows along its length, most where it swings highest.
-            let glow = shading((0...40).map { step in
-                let u = Double(step) / 40
-                let heat = pow(sin(.pi * u), 2) * (0.25 + 0.75 * pow(swing(u), 2))
-                return Gradient.Stop(color: color.opacity(heat), location: u)
-            })
-            // Many faint layers, each a little wider, so the light falls away with no edge to see.
-            for ring in 1...11 {
-                let ring = Double(ring)
-                context.opacity = 0.13 * pow(1 - ring / 12, 1.6) * strength
-                context.stroke(path, with: glow, lineWidth: 2 + ring * ring * 0.15)
-            }
-            context.opacity = 0.9 * strength
-            let line = shading([
-                .init(color: color.opacity(0), location: 0), .init(color: color, location: 0.5),
-                .init(color: color.opacity(0), location: 1)
-            ])
-            context.stroke(path, with: line, lineWidth: 2)
-        }
+        WaveThreads(left: left, width: width, centre: centre, height: loudness * room * 31, strength: min(1, presence))
+            .draw(in: &context, time: time)
     }
 }

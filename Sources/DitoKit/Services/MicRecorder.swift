@@ -80,18 +80,10 @@ public final class MicRecorder: AudioRecording, @unchecked Sendable {
     }
 
     private func append(_ samples: [Float]) {
-        let level = Self.loudness(of: samples)
+        let level = VoiceShape.loudness(of: samples)
         lock.withLock {
             recorded += samples
             currentLevel = level
         }
-    }
-
-    /// Maps quiet room noise to 0 and close, clear speech to about 1.
-    static func loudness(of samples: [Float]) -> Float {
-        guard !samples.isEmpty else { return 0 }
-        let power = samples.reduce(0) { $0 + $1 * $1 } / Float(samples.count)
-        let decibels = 10 * log10(max(power, 1e-10))
-        return min(1, max(0, (decibels + 50) / 35))
     }
 }

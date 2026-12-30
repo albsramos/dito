@@ -54,6 +54,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     }
 
     public func windowWillClose(_ notification: Notification) {
+        if dictation.isInWindow, dictation.phase.isActive { Task { await dictation.finish() } }
         NSApp.setActivationPolicy(.accessory)
     }
 
@@ -133,7 +134,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
 
     private func makeWindow() -> NSWindow {
         let view = MainView(
-            state: mainState, models: models, history: history, shortcuts: shortcuts, updates: updates,
+            state: mainState, dictation: dictation, models: models, history: history, shortcuts: shortcuts, updates: updates,
             uninstall: uninstall, permissions: permissions) { [inserter] in inserter.copy($0) }
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 760, height: 560),

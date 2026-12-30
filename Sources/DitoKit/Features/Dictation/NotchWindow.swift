@@ -32,6 +32,7 @@ public final class NotchWindow {
     }
 
     public func update(for phase: DictationPhase) {
+        if store.isInWindow, phase != .idle { return }
         shrink?.cancel()
         // Only while paused: you can still switch apps while you talk.
         if phase == .paused {

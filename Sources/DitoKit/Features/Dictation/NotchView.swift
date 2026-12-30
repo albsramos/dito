@@ -6,26 +6,28 @@ struct NotchView: View {
     @Environment(\.accessibilityReduceMotion) private var isMotionReduced
 
     var body: some View {
-        let size = layout.size(for: store.phase)
+        let size = layout.size(for: phase)
         ZStack(alignment: .top) {
             Color.black
-            RippleView(notchHeight: layout.notch.height, isActive: store.phase.isRecording) { store.level }
+            RippleView(notchHeight: layout.notch.height, isActive: phase.isRecording) { store.level }
             content
         }
         .frame(width: size.width, height: size.height)
         .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: radius, bottomTrailingRadius: radius))
-        .shadow(color: .black.opacity(store.phase == .idle ? 0 : 0.35), radius: 16, y: 6)
+        .shadow(color: .black.opacity(phase == .idle ? 0 : 0.35), radius: 16, y: 6)
         .contentShape(.rect)
         .onTapGesture { if store.phase == .idle { Task { await store.start() } } }
-        .animation(isMotionReduced ? nil : .spring(duration: 0.55, bounce: 0), value: store.phase)
+        .animation(isMotionReduced ? nil : .spring(duration: 0.55, bounce: 0), value: phase)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .environment(\.colorScheme, .dark)
     }
 
-    private var radius: CGFloat { store.phase == .idle ? 10 : 26 }
+    /// Stays closed while you talk in the window.
+    private var phase: DictationPhase { store.isInWindow ? .idle : store.phase }
+    private var radius: CGFloat { phase == .idle ? 10 : 26 }
 
     @ViewBuilder private var content: some View {
-        switch store.phase {
+        switch phase {
         case .idle, .waking:
             EmptyView()
         case .listening, .paused, .finishing:

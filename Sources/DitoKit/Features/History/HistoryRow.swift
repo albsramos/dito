@@ -1,14 +1,32 @@
 import SwiftUI
 
-/// The words on top. The time, mode and actions share the line below.
+/// How it sounded, the words, and a line with the time, mode and actions.
 struct HistoryRow: View {
     let item: HistoryItem
     let onCopy: () -> Void
     let onTogglePin: () -> Void
     let onRemove: () -> Void
     @State private var isCopied = false
+    @State private var isHovered = false
 
     var body: some View {
+        HStack(alignment: .top, spacing: 16) {
+            NoteWave(item: item, isMoving: isHovered).frame(width: Self.waveWidth, height: 44).padding(.top, -4)
+            details
+        }
+        .padding(.top, 12)
+        .padding(.bottom, 4)
+        .contentShape(.rect)
+        .onHover { isHovered = $0 }
+    }
+
+    #if os(macOS)
+    private static let waveWidth = 92.0
+    #else
+    private static let waveWidth = 60.0
+    #endif
+
+    private var details: some View {
         VStack(alignment: .leading, spacing: 0) {
             ExpandableText(text: item.text)
             HStack(spacing: 10) {
@@ -25,8 +43,6 @@ struct HistoryRow: View {
             }
             .frame(height: 32)
         }
-        .padding(.top, 8)
-        .padding(.bottom, 4)
     }
 
     private func copy() {

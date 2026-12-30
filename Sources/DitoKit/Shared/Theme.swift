@@ -13,6 +13,9 @@ enum Theme {
     /// For primary buttons only.
     static let accent = Color(hex: 0x1F5CFF)
 
+    /// The wave's threads on a white window, deep enough to see.
+    static let waveOnLight: [Color] = [0xF2542D, 0xF0A020, 0x1E9BD7, 0xE8577A, 0x7A6BD8].map { Color(hex: $0) }
+
     /// The notch is black in both themes, so its colours don't change.
     enum Notch {
         static let text = Color(hex: 0xFAFAFA)

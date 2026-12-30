@@ -18,10 +18,10 @@ final class WaveMotion {
     /// The longest step it takes at once. After a stall it continues from where it was.
     private static let longestStep = 1.0 / 30
 
-    func advance(to now: Double, isActive: Bool, level: Double) {
+    func advance(to now: Double, isActive: Bool, level: Double, pace: Double = 1) {
         let step = min(Self.longestStep, max(0, now - (last ?? now)))
         last = now
-        time += step
+        time += step * pace
         if isActive, !self.isActive, presence < 0.1 { swell.velocity = 1.7 }
         self.isActive = isActive
         shown.move(toward: isActive ? 1 : 0, speed: isActive ? 7 : 10, for: step)

@@ -15,6 +15,9 @@ struct SnapshotTests {
         history.togglePin(history.items[0].id)
         history.add(Array(repeating: Self.speech, count: 5).joined(separator: ". "), mode: .dictate)
         let models = ModelStore(manager: FakeModelManager(installed: [.parakeetV2]), defaults: temporaryDefaults())
+        let dictation = DictationStore(
+            recorder: FakeRecorder(), transcriber: FakeTranscriber(.success(Self.speech)), inserter: FakeInserter(),
+            models: models, history: history, timing: .init(wake: .milliseconds(50), preview: .milliseconds(50), message: .seconds(1)))
         let uninstall = UninstallStore(remover: FakeRemover(), models: models, history: history)
         let permissions = PermissionStore(manager: FakePermissions(statuses: [.accessibility: .denied]))
 
@@ -24,10 +27,13 @@ struct SnapshotTests {
             let updates = UpdateStore(checker: FakeUpdateChecker(newest: .success(AppVersion("0.2.0"))), current: AppVersion("0.1.0")!)
             let shortcuts = ShortcutStore(defaults: temporaryDefaults())
             let view = MainView(
-                state: state, models: models, history: history, shortcuts: shortcuts, updates: updates,
+                state: state, dictation: dictation, models: models, history: history, shortcuts: shortcuts, updates: updates,
                 uninstall: uninstall, permissions: permissions) { _ in }
             let size = CGSize(width: 760, height: 560)
             try await save(view, "history-\(scheme)", size: size, scheme: scheme)
+            await dictation.start(inWindow: true)
+            try await save(view, "history-talking-\(scheme)", size: size, scheme: scheme)
+            dictation.cancel()
             state.page = .settings
             try await save(view, "settings-\(scheme)", size: size, scheme: scheme)
             try await save(view, "settings-all-\(scheme)", size: CGSize(width: 760, height: 1320), scheme: scheme)

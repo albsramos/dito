@@ -2,9 +2,10 @@ import SwiftUI
 
 struct HistoryView: View {
     let store: HistoryStore
-    /// How to start talking, such as "Press ⌥ Space and talk."
+    /// How to start talking, such as "Tap Talk to begin."
     let startHint: String
     let onCopy: (String) -> Void
+    @Environment(\.accessibilityReduceMotion) private var isMotionReduced
     @State private var query = ""
     @State private var isAskingToDelete = false
     @State private var isDeleteFailing = false
@@ -36,6 +37,8 @@ struct HistoryView: View {
                         section("Recent", matches.filter { !$0.isPinned })
                     }
                     .padding(EdgeInsets(top: 0, leading: 22, bottom: 16, trailing: 14))
+                    // A new note drops in from the wave above.
+                    .animation(isMotionReduced ? nil : .smooth(duration: 0.5), value: store.items.count)
                 }
             }
         }
@@ -92,6 +95,7 @@ struct HistoryView: View {
                 } onRemove: {
                     store.remove(item.id)
                 }
+                .transition(.offset(y: -24).combined(with: .opacity))
             }
         }
     }

@@ -17,9 +17,9 @@ struct AudioTests {
     }
 
     @Test func loudnessGoesFromSilentToFull() {
-        #expect(MicRecorder.loudness(of: [Float](repeating: 0, count: 100)) == 0)
-        #expect(MicRecorder.loudness(of: [Float](repeating: 0.9, count: 100)) == 1)
-        let talking = MicRecorder.loudness(of: [Float](repeating: 0.05, count: 100))
+        #expect(VoiceShape.loudness(of: [Float](repeating: 0, count: 100)) == 0)
+        #expect(VoiceShape.loudness(of: [Float](repeating: 0.9, count: 100)) == 1)
+        let talking = VoiceShape.loudness(of: [Float](repeating: 0.05, count: 100))
         #expect(talking > 0.3 && talking < 0.9)
     }
 }
