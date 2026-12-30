@@ -11,7 +11,8 @@ Dictation for macOS that lives in the notch and works offline.
 
 </div>
 
-- <kbd>⌥</kbd> <kbd>Space</kbd> starts and finishes, <kbd>Esc</kbd> cancels. You can change the shortcut in Settings.
+- <kbd>⌥</kbd> <kbd>Space</kbd> starts and finishes, <kbd>Esc</kbd> cancels. You can change the shortcut in Settings,
+  also to <kbd>fn</kbd> by itself.
 - **Pause** keeps the notch open, so you can copy the words, carry on, or click away to put them in history.
 - **Your words** land where you were typing when you started, even if you've switched apps since. To only save a note,
   use **Talk** in Dito's window.

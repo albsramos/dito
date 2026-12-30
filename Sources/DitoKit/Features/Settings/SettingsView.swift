@@ -28,7 +28,7 @@ struct SettingsView: View {
         Change(
             update: updates.state, language: store.language, models: store.installed, model: store.defaultModel,
             isDownloading: !store.downloads.isEmpty, isHistoryKept: history.isKept, permissions: permissions.statuses,
-            notices: [store.errorMessage, store.mismatch, shortcuts.problem, uninstall.problem])
+            notices: [store.errorMessage, store.mismatch, shortcuts.caption, uninstall.problem])
     }
 
     private var isOnline: Bool { store.defaultModel?.isOnline == true }
@@ -58,7 +58,7 @@ struct SettingsView: View {
             let pair = isNarrow ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
             pair {
                 PictureTile(
-                    title: "Start and finish", caption: shortcuts.problem ?? "Click the keys to change them. Esc cancels.",
+                    title: "Start and finish", caption: shortcuts.caption,
                     isRow: isNarrow
                 ) {
                     ShortcutRecorder(store: shortcuts)

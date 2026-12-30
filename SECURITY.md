@@ -21,6 +21,8 @@ What Dito can reach, what it keeps, and what protects it. Written for anyone dec
 Accessibility is a broad permission: macOS would let an app that has it read and control other apps. Dito doesn't read what's in
 your text boxes and doesn't record your typing. The code is in `Services/FocusTarget.swift` and `Services/TextInserter.swift`.
 The shortcut is registered with macOS, so it doesn't need to watch the keyboard.
+If you pick <kbd>fn</kbd> by itself, Dito hears when fn, Shift, Control, Option and Command change, and asks macOS how many keys were
+pressed in between. It never learns which. The code is in `Services/GlobeKey.swift`.
 
 ## Connections
 

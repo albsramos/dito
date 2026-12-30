@@ -21,6 +21,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     private var window: NSWindow?
     private var statusItem: NSStatusItem?
     private var talkKey: HotKey?
+    private var globeKey: GlobeKey?
     private var cancelKey: HotKey?
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
@@ -31,6 +32,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         dictation.onMicrophoneNeeded = { [weak self] in self?.showSettings() }
         shortcuts.unregister = { [weak self] in self?.releaseTalkKey() }
         shortcuts.register = { [weak self] in self?.claimTalkKey($0) ?? false }
+        shortcuts.advice = GlobeKey.advice
         shortcuts.activate()
         uninstall.onFinish = { [weak self] in self?.quitForGood(isInTrash: $0) }
         statusItem = makeStatusItem()
@@ -83,6 +85,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
 
     private func claimTalkKey(_ shortcut: Shortcut) -> Bool {
         releaseTalkKey()
+        if shortcut == .globe {
+            globeKey = GlobeKey { [weak self] in self?.talk() }
+            return true
+        }
         talkKey = HotKey(shortcut) { [weak self] in self?.talk() }
         return talkKey != nil
     }
@@ -90,6 +96,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     private func releaseTalkKey() {
         talkKey?.unregister()
         talkKey = nil
+        globeKey?.unregister()
+        globeKey = nil
     }
 
     @objc private func talk() { Task { await dictation.toggle() } }

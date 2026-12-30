@@ -44,6 +44,30 @@ struct ShortcutStoreTests {
         #expect(store.problem?.contains("Control + Shift + D") == true)
     }
 
+    @Test func theGlobeKeyWorksAloneAndIsRemembered() {
+        let defaults = temporaryDefaults()
+        let store = ShortcutStore(defaults: defaults)
+        store.beginRecording()
+        store.record(.globe)
+        #expect(!store.isRecording)
+        #expect(ShortcutStore(defaults: defaults).shortcut == .globe)
+        store.advice = { $0 == .globe ? "Allow it" : nil }
+        #expect(store.caption == "Allow it")
+    }
+
+    @Test func onlyAShortPressOfFnByItselfCounts() {
+        func isPress(keys: UInt32 = 0, seconds: Double = 0.1, isAlone: Bool = true) -> Bool {
+            var press = GlobePress()
+            _ = press.change(isDown: true, isAlone: true, keys: 7, at: 1)
+            if !isAlone { _ = press.change(isDown: true, isAlone: false, keys: 7, at: 1.01) }
+            return press.change(isDown: false, isAlone: true, keys: 7 + keys, at: 1 + seconds)
+        }
+        #expect(isPress())
+        #expect(!isPress(keys: 1))
+        #expect(!isPress(seconds: 2))
+        #expect(!isPress(isAlone: false))
+    }
+
     @Test func functionKeysWorkAlone() {
         #expect(Shortcut(keyCode: 96, keyName: "F5", modifiers: []).isUsable)
         #expect(!Shortcut(keyCode: 3, keyName: "F", modifiers: []).isUsable)

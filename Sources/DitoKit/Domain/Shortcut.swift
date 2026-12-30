@@ -21,12 +21,14 @@ public struct Shortcut: Codable, Equatable, Sendable {
     }
 
     public static let optionSpace = Shortcut(keyCode: 49, keyName: "Space", modifiers: .option)
+    /// The fn key, by itself. It's the globe key on newer keyboards.
+    public static let globe = Shortcut(keyCode: 63, keyName: "fn", modifiers: [])
     public static let escape = Shortcut(keyCode: 53, keyName: "Esc", modifiers: [])
 
     /// Plain letters, or Shift with a letter, would stop you typing them anywhere.
     public var isUsable: Bool {
         let isFunctionKey = keyName.first == "F" && Int(keyName.dropFirst()) != nil
-        return isFunctionKey || !modifiers.isDisjoint(with: [.control, .option, .command])
+        return isFunctionKey || self == .globe || !modifiers.isDisjoint(with: [.control, .option, .command])
     }
 
     /// In words, for VoiceOver: "Option + Space".

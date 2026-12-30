@@ -28,9 +28,14 @@ struct ShortcutRecorder: View {
 
     private func start() {
         store.beginRecording()
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            let pressed = Shortcut(event: event)
-            if pressed == .escape { stop() } else { store.record(pressed) }
+        var globe = GlobePress()
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { event in
+            if event.type == .flagsChanged {
+                if globe.isFinished(by: event) { store.record(.globe) }
+            } else {
+                let pressed = Shortcut(event: event)
+                if pressed == .escape { stop() } else { store.record(pressed) }
+            }
             if !store.isRecording { removeMonitor() }
             return nil
         }
