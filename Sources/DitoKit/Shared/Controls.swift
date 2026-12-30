@@ -75,6 +75,8 @@ struct OutlineButtonStyle: ButtonStyle {
         configuration.label
             .font(.system(size: 13, weight: .medium))
             .foregroundStyle(Theme.text)
+            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, 12)
             .frame(height: 32)
             .background(configuration.isPressed ? Theme.hover : Theme.background, in: .rect(cornerRadius: 8))

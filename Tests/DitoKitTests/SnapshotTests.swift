@@ -42,9 +42,9 @@ struct SnapshotTests {
             try await save(view, "settings-update-\(scheme)", size: size, scheme: scheme)
             updates.forget()
             try await save(view, "settings-wide-\(scheme)", size: CGSize(width: 1720, height: 900), scheme: scheme)
-            try await save(view, "settings-small-\(scheme)", size: CGSize(width: 460, height: 720), scheme: scheme)
+            try await save(view, "settings-small-\(scheme)", size: CGSize(width: 480, height: 720), scheme: scheme)
             state.page = .history
-            try await save(view, "history-small-\(scheme)", size: CGSize(width: 460, height: 560), scheme: scheme)
+            try await save(view, "history-small-\(scheme)", size: CGSize(width: 480, height: 560), scheme: scheme)
             state.toggleSidebar()
             try await save(view, "history-folded-\(scheme)", size: size, scheme: scheme, scrolledTo: 74)
         }
@@ -128,12 +128,14 @@ struct SnapshotTests {
         try await Task.sleep(for: .milliseconds(600))
         try capture(window, "move-2-latest")
         click(window, at: CGPoint(x: 300, y: 130))
-        for step in 3...5 {
-            try await Task.sleep(for: .milliseconds(90))
+        let start = ContinuousClock.now
+        for step in 3...8 {
+            try await Task.sleep(for: .milliseconds(25))
+            print("move-\(step) after \(start.duration(to: .now))")
             try capture(window, "move-\(step)")
         }
         try await Task.sleep(for: .milliseconds(600))
-        try capture(window, "move-6-open")
+        try capture(window, "move-9-open")
         window.orderOut(nil)
     }
 

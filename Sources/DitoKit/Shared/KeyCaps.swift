@@ -23,6 +23,7 @@ private struct KeyCap: View {
             .font(.system(size: name.count == 1 ? 20 : 14, weight: .medium))
             .foregroundStyle(Theme.text)
             .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, name.count == 1 ? 8 : 22)
             .frame(minWidth: 52, minHeight: 50)
             .background(Theme.raised, in: .rect(cornerRadius: 10))

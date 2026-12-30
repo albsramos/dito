@@ -35,6 +35,8 @@ struct SettingsView: View {
     var body: some View {
         ScrollViewReader { reader in
             ScrollView { tiles }
+                // With a mouse, a scroll bar that comes and goes would push the tiles sideways.
+                .scrollIndicators(.never)
                 .onGeometryChange(for: Bool.self) { $0.size.width < 480 } action: { isNarrow = $0 }
                 // The menu bar can start a check, so bring the answer into view. If you can see it already, nothing moves.
                 .onChange(of: updates.state, initial: true) { _, state in

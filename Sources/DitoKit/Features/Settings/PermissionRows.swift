@@ -43,7 +43,7 @@ struct PermissionRows: View {
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Theme.text)
             } else {
-                Button(store.statuses[permission] == .notAsked ? "Allow" : "Open System Settings") {
+                Button(store.statuses[permission] == .notAsked ? "Allow" : "Open Settings") {
                     Task { await store.request(permission) }
                 }
                 .buttonStyle(OutlineButtonStyle())

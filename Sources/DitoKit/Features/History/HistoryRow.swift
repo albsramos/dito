@@ -39,7 +39,9 @@ struct HistoryRow: View {
                 Text(isDateShown ? Self.dates.string(from: item.createdAt) : item.createdAt.formatted(date: .omitted, time: .shortened))
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.secondaryText)
-                Spacer()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
                 HStack(spacing: 2) {
                     IconButton(title: isCopied ? "Copied" : "Copy", systemImage: isCopied ? "checkmark" : "square.fill.on.square.fill", action: copy)
                     IconButton(title: item.isPinned ? "Unpin" : "Pin", systemImage: item.isPinned ? "pin.slash.fill" : "pin.fill", action: onTogglePin)
