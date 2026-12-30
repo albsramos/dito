@@ -19,8 +19,8 @@ public final class DictationStore {
         didSet { if phase != oldValue { onPhaseChange?(phase) } }
     }
     public private(set) var transcript = ""
-    public var mode: DictationMode = .dictate
-    /// Started from Dito's own window, where there's nothing to type into. Always a note, and the notch stays closed.
+    /// Started from Dito's own window, where there's nothing to type into. The words only go to history, and the notch
+    /// stays closed.
     public private(set) var isInWindow = false
 
     @ObservationIgnored public var onPhaseChange: ((DictationPhase) -> Void)?
@@ -96,7 +96,6 @@ public final class DictationStore {
     public func finish() async {
         guard phase.isActive, let model = models.defaultModel else { return }
         let current = session
-        let mode = savedMode
         let samples = recorder.stop()
         phase = .finishing
 
@@ -120,8 +119,8 @@ public final class DictationStore {
         }
 
         transcript = text
-        history.add(text, mode: mode, voice: VoiceShape.measure(samples, rate: SampleConverter.sampleRate))
-        let isCopied = mode.isTyped ? await inserter.insert(text) == .copied : copyIfNotKept(text)
+        history.add(text, voice: VoiceShape.measure(samples, rate: SampleConverter.sampleRate))
+        let isCopied = isInWindow ? copyIfNotKept(text) : await inserter.insert(text) == .copied
         await show(.finished(message: isCopied ? Self.copied : "Dito."), in: current)
     }
 
@@ -163,18 +162,15 @@ public final class DictationStore {
     private func close() async -> Bool {
         guard phase == .paused, let model = models.defaultModel else { return false }
         let live = transcript
-        let mode = savedMode
         session += 1
         let samples = recorder.stop()
         phase = .idle
         let final = (try? await transcriber.transcribe(samples, with: model)) ?? ""
         let text = final.isEmpty ? live : final
         guard !text.isEmpty else { return false }
-        history.add(text, mode: mode, voice: VoiceShape.measure(samples, rate: SampleConverter.sampleRate))
+        history.add(text, voice: VoiceShape.measure(samples, rate: SampleConverter.sampleRate))
         return copyIfNotKept(text)
     }
-
-    private var savedMode: DictationMode { isInWindow ? .note : mode }
 
     private func copyIfNotKept(_ text: String) -> Bool {
         guard !history.isKept else { return false }

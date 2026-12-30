@@ -12,7 +12,7 @@ struct HistoryBrowserTests {
 
     private func note(_ text: String, day: Int, hour: Int, minute: Int = 0, isPinned: Bool = false) -> HistoryItem {
         let date = calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
-        return HistoryItem(text: text, createdAt: date, mode: .note, isPinned: isPinned)
+        return HistoryItem(text: text, createdAt: date, isPinned: isPinned)
     }
 
     /// Newest first, like the real history. "Today" is the 30th.

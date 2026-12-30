@@ -7,8 +7,8 @@ struct HistoryStoreTests {
     @Test func keepsItemsBetweenLaunches() {
         let file = temporaryFile()
         let store = HistoryStore(file: file)
-        store.add("first", mode: .dictate)
-        store.add("second", mode: .note)
+        store.add("first")
+        store.add("second")
         store.togglePin(store.items[1].id)
 
         let reopened = HistoryStore(file: file)
@@ -18,7 +18,7 @@ struct HistoryStoreTests {
 
     @Test func undoPutsTheItemBackWhereItWas() {
         let store = HistoryStore(file: temporaryFile())
-        for text in ["a", "b", "c"] { store.add(text, mode: .dictate) }
+        for text in ["a", "b", "c"] { store.add(text) }
         store.remove(store.items[1].id)
         #expect(store.items.map(\.text) == ["c", "a"])
         store.undoRemove()
@@ -28,8 +28,8 @@ struct HistoryStoreTests {
 
     @Test func searchIgnoresCaseAndAccents() {
         let store = HistoryStore(file: temporaryFile())
-        store.add("Pão de queijo", mode: .note)
-        store.add("Something else", mode: .note)
+        store.add("Pão de queijo")
+        store.add("Something else")
         #expect(store.matching("pao").map(\.text) == ["Pão de queijo"])
         #expect(store.matching("  ").count == 2)
     }
@@ -41,14 +41,14 @@ struct HistoryStoreTests {
         try Data("not json".utf8).write(to: file)
 
         let store = HistoryStore(file: file)
-        store.add("new", mode: .dictate)
+        store.add("new")
         let kept = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.contains("unreadable") }
         #expect(kept.count == 1)
     }
 
     @Test func onlyTheOwnerCanReadTheFile() throws {
         let file = temporaryFile()
-        HistoryStore(file: file).add("private", mode: .dictate)
+        HistoryStore(file: file).add("private")
         let attributes = try FileManager.default.attributesOfItem(atPath: file.path)
         #expect(attributes[.posixPermissions] as? Int == 0o600)
     }

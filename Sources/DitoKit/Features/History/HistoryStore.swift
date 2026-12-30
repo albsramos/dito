@@ -35,9 +35,9 @@ public final class HistoryStore {
     }
 
     /// Does nothing when history is off.
-    public func add(_ text: String, mode: DictationMode, voice: [Int]? = nil) {
+    public func add(_ text: String, voice: [Int]? = nil) {
         guard isKept else { return }
-        items.insert(HistoryItem(text: text, mode: mode, voice: voice), at: 0)
+        items.insert(HistoryItem(text: text, voice: voice), at: 0)
         save()
     }
 

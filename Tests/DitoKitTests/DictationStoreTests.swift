@@ -29,26 +29,17 @@ struct DictationStoreTests {
         #expect(!recorder.isRunning)
     }
 
-    @Test func notesAreSavedButNotTyped() async {
-        let store = makeStore()
-        store.mode = .note
-        await store.start()
-        await store.finish()
-        #expect(inserter.inserted.isEmpty)
-        #expect(history.items.map(\.mode) == [.note])
-    }
-
     @Test func talkingInTheWindowSavesANoteAndTypesNothing() async {
         let store = makeStore()
         await store.start(inWindow: true)
         #expect(store.isInWindow)
         await store.finish()
         #expect(inserter.inserted.isEmpty && inserter.rememberedTargets == 0)
-        #expect(history.items.map(\.mode) == [.note])
+        #expect(history.items.map(\.text) == ["hello there"])
         #expect(history.items.first?.voice?.isEmpty == false)
         // The next one from the shortcut types again.
         await store.start()
-        #expect(!store.isInWindow && store.mode == .dictate)
+        #expect(!store.isInWindow)
         store.cancel()
     }
 
@@ -154,11 +145,10 @@ struct DictationStoreTests {
         #expect(history.items.map(\.text) == ["hello there"])
     }
 
-    @Test func withoutHistoryANoteIsCopiedInstead() async {
+    @Test func withoutHistoryTalkingInTheWindowCopiesTheWords() async {
         history.keep(false)
         let store = makeStore()
-        store.mode = .note
-        await store.start()
+        await store.start(inWindow: true)
         await store.finish()
         #expect(history.items.isEmpty)
         #expect(inserter.copied == ["hello there"])

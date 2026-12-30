@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The live words, the mode buttons, Pause and Done.
+/// The live words, Pause, Copy and Done.
 struct NotchTranscript: View {
     let store: DictationStore
 
@@ -9,15 +9,12 @@ struct NotchTranscript: View {
             words.frame(height: 120)
             Spacer(minLength: 8)
             HStack(spacing: 4) {
-                ForEach(DictationMode.allCases, id: \.self) { mode in
-                    NotchModeButton(mode: mode, isSelected: store.mode == mode) { store.mode = mode }
-                }
-                Spacer()
+                pauseButton
                 if store.phase == .paused, !store.transcript.isEmpty {
                     NotchCopyButton { store.copy() }
                         .transition(.opacity.combined(with: .scale(scale: 0.8)))
                 }
-                pauseButton.padding(.trailing, 4)
+                Spacer()
                 AccentPill(title: store.phase == .finishing ? "Finishing" : "Done", isBusy: store.phase == .finishing) { Task { await store.finish() } }
             }
         }
@@ -27,7 +24,7 @@ struct NotchTranscript: View {
 
     @ViewBuilder private var words: some View {
         if store.transcript.isEmpty {
-            Text(store.phase == .paused ? "Paused" : store.mode.hint)
+            Text(store.phase == .paused ? "Paused" : "Listening")
                 .font(.system(size: 17))
                 .foregroundStyle(Theme.Notch.secondaryText)
                 .frame(height: 50)
@@ -88,26 +85,6 @@ private struct RollingWords: View {
     private func fade(from: Double, to: Double) -> LinearGradient {
         LinearGradient(
             colors: [.clear, .black], startPoint: UnitPoint(x: 0.5, y: from), endPoint: UnitPoint(x: 0.5, y: to))
-    }
-}
-
-private struct NotchModeButton: View {
-    let mode: DictationMode
-    let isSelected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(mode.title)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Theme.Notch.text)
-                .padding(.horizontal, 14)
-                .frame(height: 32)
-                .background(isSelected ? Theme.Notch.selected : .clear, in: .capsule)
-                .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

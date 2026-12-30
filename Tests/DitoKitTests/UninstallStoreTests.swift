@@ -8,7 +8,7 @@ struct UninstallStoreTests {
     private let history = HistoryStore(file: temporaryFile(), defaults: temporaryDefaults())
 
     @Test func deletesEverythingThenFinishes() {
-        history.add("secret", mode: .dictate)
+        history.add("secret")
         let models = ModelStore(manager: FakeModelManager(installed: [.parakeetV2]), defaults: temporaryDefaults())
         let store = UninstallStore(remover: remover, models: models, history: history)
         var isInTrash: Bool?

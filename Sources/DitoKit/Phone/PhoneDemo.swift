@@ -8,8 +8,8 @@ extension PhoneApp {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         let defaults = UserDefaults(suiteName: UUID().uuidString) ?? .standard
         let history = HistoryStore(file: folder.appending(path: "history.json"), defaults: defaults)
-        history.add("Remind me to ask about the train tickets before Friday.", mode: .dictate)
-        history.add("Running ten minutes late, order me a flat white if you get there first.", mode: .dictate)
+        history.add("Remind me to ask about the train tickets before Friday.")
+        history.add("Running ten minutes late, order me a flat white if you get there first.")
         let app = PhoneApp(
             recorder: DemoRecorder(), transcriber: DemoTranscriber(), manager: DemoModels(isInstalled: scene != "welcome"),
             history: history, defaults: defaults)

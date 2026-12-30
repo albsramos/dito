@@ -15,9 +15,9 @@ struct HistorySettingsTests {
     @Test func isKeptUntilYouTurnItOff() {
         let store = HistoryStore(file: file, defaults: defaults)
         #expect(store.isKept)
-        store.add("kept", mode: .dictate)
+        store.add("kept")
         store.keep(false)
-        store.add("not kept", mode: .dictate)
+        store.add("not kept")
         #expect(store.items.map(\.text) == ["kept"])
         #expect(!HistoryStore(file: file, defaults: defaults).isKept)
     }
@@ -25,9 +25,9 @@ struct HistorySettingsTests {
     @Test func oldNotesAreDeletedButPinnedOnesStay() throws {
         let old = Date(timeIntervalSinceNow: -8 * 86_400)
         try write([
-            HistoryItem(text: "new", mode: .note),
-            HistoryItem(text: "old", createdAt: old, mode: .note),
-            HistoryItem(text: "old and pinned", createdAt: old, mode: .note, isPinned: true),
+            HistoryItem(text: "new"),
+            HistoryItem(text: "old", createdAt: old),
+            HistoryItem(text: "old and pinned", createdAt: old, isPinned: true),
         ])
         let store = HistoryStore(file: file, defaults: defaults)
         store.removeExpired()
@@ -44,9 +44,9 @@ struct HistorySettingsTests {
         try write([])
         try Data("not json".utf8).write(to: file)
         let store = HistoryStore(file: file, defaults: defaults)
-        store.add("secret", mode: .note)
+        store.add("secret")
         store.remove(store.items[0].id)
-        store.add("another", mode: .note)
+        store.add("another")
         try store.removeAll()
         store.undoRemove()
         #expect(store.items.isEmpty)

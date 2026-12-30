@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// How it sounded, the words, and a line with the time, mode and actions.
+/// How it sounded, the words, and a line with the time and actions.
 struct HistoryRow: View {
     let item: HistoryItem
     /// Off where the day is already clear.
@@ -38,7 +38,6 @@ struct HistoryRow: View {
                 Text(isDateShown ? Self.dates.string(from: item.createdAt) : item.createdAt.formatted(date: .omitted, time: .shortened))
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.secondaryText)
-                Tag(title: item.mode.title)
                 Spacer()
                 HStack(spacing: 2) {
                     IconButton(title: isCopied ? "Copied" : "Copy", systemImage: isCopied ? "checkmark" : "square.on.square", action: copy)

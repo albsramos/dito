@@ -55,7 +55,7 @@ struct SnapshotTests {
     private func makeHistory() throws -> HistoryStore {
         let today = Calendar.current.startOfDay(for: Date())
         func note(_ hour: Double, _ text: String, isPinned: Bool = false, voice: [Int]? = nil) -> HistoryItem {
-            HistoryItem(text: text, createdAt: today.addingTimeInterval(hour * 3600), mode: .note, isPinned: isPinned, voice: voice)
+            HistoryItem(text: text, createdAt: today.addingTimeInterval(hour * 3600), isPinned: isPinned, voice: voice)
         }
         let items = [
             note(18.4, "Buy oat milk, coffee and something green."),
