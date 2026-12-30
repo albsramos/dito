@@ -56,6 +56,18 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     public func windowWillClose(_ notification: Notification) {
         if dictation.isInWindow, dictation.phase.isActive { Task { await dictation.finish() } }
         NSApp.setActivationPolicy(.accessory)
+        // Its views and pictures take more memory than the rest of Dito, so the next one is made fresh.
+        // Once it has finished closing, because AppKit still uses it until then.
+        Task { [weak self] in self?.releaseWindow() }
+    }
+
+    private func releaseWindow() {
+        // It may have been opened again in the meantime.
+        guard let window, !window.isVisible, !window.isMiniaturized else { return }
+        // Frees the name that remembers its place, for the next window.
+        window.setFrameAutosaveName("")
+        window.contentView = nil
+        self.window = nil
     }
 
     private func phaseChanged(to phase: DictationPhase) {
