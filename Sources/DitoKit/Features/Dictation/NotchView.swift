@@ -17,7 +17,7 @@ struct NotchView: View {
         .shadow(color: .black.opacity(store.phase == .idle ? 0 : 0.35), radius: 16, y: 6)
         .contentShape(.rect)
         .onTapGesture { if store.phase == .idle { Task { await store.start() } } }
-        .animation(isMotionReduced ? nil : .timingCurve(0.22, 1, 0.36, 1, duration: 0.62), value: store.phase)
+        .animation(isMotionReduced ? nil : .spring(duration: 0.55, bounce: 0), value: store.phase)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .environment(\.colorScheme, .dark)
     }

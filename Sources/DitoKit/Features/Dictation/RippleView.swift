@@ -7,30 +7,45 @@ struct RippleView: View {
     let isActive: Bool
     let level: () -> Float
 
-    @State private var smoother = LevelSmoother()
+    @State private var motion = WaveMotion()
+    /// Stays on a moment longer than the wave, so it can fade out.
+    @State private var isMoving = false
     @Environment(\.accessibilityReduceMotion) private var isMotionReduced
 
     var body: some View {
-        TimelineView(.animation(paused: !isActive && smoother.isSettled)) { timeline in
+        TimelineView(.animation(paused: !isActive && !isMoving)) { timeline in
             Canvas { context, size in
-                let target = isActive ? (isMotionReduced ? 0.5 : 0.16 + 0.84 * Double(level())) : 0
-                let loudness = smoother.next(toward: target)
-                let time = isMotionReduced ? 1 : timeline.date.timeIntervalSinceReferenceDate
-                draw(in: &context, size: size, loudness: loudness, time: time)
+                if isMotionReduced {
+                    draw(in: &context, size: size, presence: isActive ? 1 : 0, loudness: 0.5, time: 1)
+                } else {
+                    motion.advance(
+                        to: timeline.date.timeIntervalSinceReferenceDate, isActive: isActive, level: Double(level()))
+                    draw(
+                        in: &context, size: size, presence: motion.presence, loudness: motion.loudness, time: motion.time)
+                }
+            }
+        }
+        .task(id: isActive) {
+            if isActive {
+                isMoving = true
+            } else {
+                try? await Task.sleep(for: .seconds(1.5))
+                if !Task.isCancelled { isMoving = false }
             }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
-    private func draw(in context: inout GraphicsContext, size: CGSize, loudness: Double, time: Double) {
-        guard loudness > 0.01, size.width > 40 else { return }
+    private func draw(in context: inout GraphicsContext, size: CGSize, presence: Double, loudness: Double, time: Double) {
+        guard presence > 0.004, size.width > 40 else { return }
         let centre = min(size.height - 7, notchHeight + 36)
         let room = min(1, max(0.06, (size.height - notchHeight - 6) / 90))
-        let left = 8.0
-        let width = size.width - 16
+        // Unrolls from the middle.
+        let width = (size.width - 16) * (0.12 + 0.88 * presence)
+        let left = (size.width - width) / 2
         context.blendMode = .plusLighter
-        let strength = min(1, loudness * 7)
+        let strength = min(1, presence)
 
         for (index, color) in Theme.Notch.ripple.enumerated() {
             let k = Double(index)
@@ -68,16 +83,5 @@ struct RippleView: View {
             ])
             context.stroke(path, with: line, lineWidth: 2)
         }
-    }
-}
-
-/// Eases between loudness readings so the light flows instead of jumping.
-private final class LevelSmoother {
-    private var value = 0.0
-    var isSettled: Bool { value < 0.01 }
-
-    func next(toward target: Double) -> Double {
-        value += (target - value) * (target > value ? 0.22 : 0.09)
-        return value
     }
 }
