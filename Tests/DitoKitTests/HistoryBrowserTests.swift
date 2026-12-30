@@ -62,6 +62,15 @@ struct HistoryBrowserTests {
         #expect(browser.dayNotes.map(\.text) == ["mia"])
     }
 
+    @Test func searchingFromSettingsOpensHistory() {
+        let state = MainViewState(defaults: temporaryDefaults())
+        state.page = .settings
+        state.search()
+        #expect(state.page == .history && state.isSearchAsked)
+        state.page = .settings
+        #expect(!state.isSearchAsked)
+    }
+
     @Test func notesCloseTogetherShareASwell() throws {
         let (_, items) = try makeBrowser()
         let shape = DayShape(items: Array(items[2...]), calendar: calendar)

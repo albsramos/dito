@@ -7,7 +7,9 @@ import SwiftUI
 @Observable
 final class MainViewState {
     enum Page { case history, settings }
-    var page = Page.history
+    var page = Page.history { didSet { if page == .settings { isSearchAsked = false } } }
+    /// History opens with the search ready to type in.
+    private(set) var isSearchAsked = false
     /// Follows the Mac until you choose one yourself.
     private(set) var chosenScheme: ColorScheme?
     @ObservationIgnored private let defaults: UserDefaults
@@ -19,6 +21,11 @@ final class MainViewState {
         case "dark": .dark
         default: nil
         }
+    }
+
+    func search() {
+        isSearchAsked = true
+        page = .history
     }
 
     func choose(_ scheme: ColorScheme) {
@@ -62,11 +69,19 @@ struct MainView: View {
         case .history:
             HistoryView(
                 store: history, dictation: dictation,
-                startHint: "Press \(shortcuts.shortcut.keys.joined(separator: " ")) and talk.", onCopy: onCopy)
+                startHint: "Press \(shortcuts.shortcut.keys.joined(separator: " ")) and talk.",
+                isSearchAsked: state.isSearchAsked, onCopy: onCopy)
         case .settings:
             SettingsView(
                 store: models, shortcuts: shortcuts, updates: updates, history: history, uninstall: uninstall,
                 permissions: permissions)
+            // On the History page, the magnifier has this shortcut.
+            .background {
+                Button("Search history", action: state.search)
+                    .keyboardShortcut("f", modifiers: .command)
+                    .opacity(0)
+                    .accessibilityHidden(true)
+            }
         }
     }
 }

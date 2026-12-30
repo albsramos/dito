@@ -13,13 +13,17 @@ struct HistoryView: View {
     @State private var isDeleteFailing = false
     @Environment(\.accessibilityReduceMotion) private var isMotionReduced
 
-    init(store: HistoryStore, dictation: DictationStore? = nil, startHint: String, query: String = "", onCopy: @escaping (String) -> Void) {
+    init(
+        store: HistoryStore, dictation: DictationStore? = nil, startHint: String, query: String = "", isSearchAsked: Bool = false,
+        onCopy: @escaping (String) -> Void
+    ) {
         self.store = store
         self.dictation = dictation
         self.startHint = startHint
         self.onCopy = onCopy
         let browser = HistoryBrowser(store: store)
         browser.query = query
+        browser.isSearchAsked = isSearchAsked
         _browser = State(initialValue: browser)
     }
 

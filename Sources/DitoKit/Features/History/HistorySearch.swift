@@ -53,7 +53,7 @@ struct HistorySearch: View {
             .foregroundStyle(Theme.text)
             .focused($isFocused)
             .padding(.trailing, 10)
-            .onAppear { if isAsked { isFocused = true } }
+            .task { if isAsked { isFocused = true } }
             #if os(macOS)
             .onExitCommand(perform: close)
             #endif
