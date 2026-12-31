@@ -9,6 +9,8 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 /* The page starts inside the notch. notch.js zooms out of it as you scroll. */
 #stage { height: 100svh; min-height: 640px; }
 .js #stage { height: 680vh; }
+/* A swipe covers less ground than a wheel or trackpad, so touch screens get a shorter way through. */
+@media (pointer: coarse) { .js #stage { height: 400vh; } }
 #view { position: sticky; top: 0; height: 100svh; min-height: 640px; overflow: hidden; }
 .js #view { min-height: 0; }
 #notch { position: absolute; top: 0; left: 50%; width: 100%; height: 100%; transform: translateX(-50%); overflow: hidden; background: #000; }

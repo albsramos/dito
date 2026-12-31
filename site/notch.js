@@ -21,6 +21,10 @@ const zoom = (a, b, t) => a * Math.pow(b / a, t);
 const clamp = (t) => Math.min(1, Math.max(0, t));
 const between = (p, from, to) => { const t = clamp((p - from) / (to - from)); return t * t * (3 - 2 * t); };
 
+// How many milliseconds the picture trails the scroll. A finger already moves smoothly, so touch needs very little.
+const touch = matchMedia('(pointer: coarse)');
+const trail = () => touch.matches ? 30 : 90;
+
 let box, p = -1, last = performance.now();
 
 function measure() {
@@ -113,7 +117,7 @@ function frame(now) {
   if (isNear) {
     const goal = target(), elapsed = Math.min(50, now - last);
     // Follows the scroll with a little weight, so a mouse wheel feels smooth.
-    p = p < 0 || calm.matches ? goal : p + (goal - p) * (1 - Math.exp(-elapsed / 90));
+    p = p < 0 || calm.matches ? goal : p + (goal - p) * (1 - Math.exp(-elapsed / trail()));
     if (Math.abs(goal - p) < 0.0004) p = goal;
     draw(now);
   }
