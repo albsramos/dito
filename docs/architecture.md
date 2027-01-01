@@ -58,8 +58,10 @@ download as the first half of the work, so the manager turns its progress into `
 note and the picture in Settings share them.
 
 At the top of the window, `DayLine` draws one day with a swell for every note. `DayShape` says where the swells are and
-which notes a click means, and `HistoryBrowser` keeps the day, the search and the picked notes. The line rests at
-30 frames a second and stops while you use another app.
+which notes a click means, and `HistoryBrowser` keeps the day, the search, the picked notes and a dragged time range.
+Dragging the line selects a stretch of the day: a frosted lens sits on the wave, notes outside the range fade, and
+Show all or Escape clears it. Clicking a swell still picks that note. The line rests at 30 frames a second and stops
+while you use another app.
 
 `WindowGlass` lets a little of the desktop through. On a wide window the day's line uses all of it, while notes and
 settings stop at `Theme.columnWidth` and stay in the middle. Under 600 points the side panel folds to its icons.

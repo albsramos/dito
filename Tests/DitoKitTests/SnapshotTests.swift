@@ -33,6 +33,13 @@ struct SnapshotTests {
             let size = CGSize(width: 760, height: 560)
             try await save(view, "history-\(scheme)", size: size, scheme: scheme)
             try await save(view, "history-wide-\(scheme)", size: CGSize(width: 1720, height: 720), scheme: scheme)
+            let ranged = HistoryView(store: history, startHint: "", range: DayRange(12 + 40.0 / 60, 16 + 10.0 / 60)) { _ in }
+            try await save(
+                ranged.background(Theme.background), "history-range-\(scheme)", size: CGSize(width: 760, height: 560),
+                scheme: scheme)
+            try await save(
+                ranged.background(Theme.background), "history-range-wide-\(scheme)", size: CGSize(width: 1720, height: 720),
+                scheme: scheme)
             let search = HistoryView(store: history, startHint: "", query: "the") { _ in }
             try await save(search.background(Theme.background), "search-\(scheme)", size: CGSize(width: 572, height: 560), scheme: scheme)
             await dictation.start(inWindow: true)

@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// Which notes you're looking at: a day, a search, or the notes behind one swell of the day's line.
+/// Which notes you're looking at: a day, a search, the notes behind one swell, or a stretch of the day's line.
 @MainActor
 @Observable
 final class HistoryBrowser {
@@ -10,12 +10,14 @@ final class HistoryBrowser {
     var isSearchAsked = false
     /// The notes under the pointer, on the line or in the list.
     var pointed: Set<UUID> = []
+    /// A stretch of the day picked by dragging the line. Nil when you're looking at everything or one swell.
+    private(set) var range: DayRange?
     private var chosen: Set<UUID> = []
     /// Nil is today, so the window moves on by itself after midnight.
     private var pastDay: Date?
 
     @ObservationIgnored private let store: HistoryStore
-    @ObservationIgnored private let calendar: Calendar
+    @ObservationIgnored let calendar: Calendar
     @ObservationIgnored private let now: () -> Date
 
     init(store: HistoryStore, calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
@@ -55,20 +57,48 @@ final class HistoryBrowser {
     /// The notes picked on the line, without any deleted since.
     var picked: Set<UUID> { chosen.isEmpty ? [] : chosen.intersection(dayNotes.map(\.id)) }
 
+    /// Notes whose time falls inside the dragged range.
+    var ranged: Set<UUID> {
+        guard let range else { return [] }
+        return Set(dayNotes.filter { range.contains(hour(of: $0)) }.map(\.id))
+    }
+
     /// Pinned notes of any day stay on top today.
-    var pinned: [HistoryItem] { isSearching || !isToday || !picked.isEmpty ? [] : store.items.filter(\.isPinned) }
+    var pinned: [HistoryItem] {
+        isSearching || !isToday || !picked.isEmpty || range != nil ? [] : store.items.filter(\.isPinned)
+    }
 
     var notes: [HistoryItem] {
         let picked = picked
         if !picked.isEmpty { return dayNotes.filter { picked.contains($0.id) } }
         if isSearching { return store.matching(query) }
+        // A range keeps every note of the day, including pinned ones, and the list fades the rest.
+        if range != nil { return dayNotes }
         return isToday ? dayNotes.filter { !$0.isPinned } : dayNotes
     }
 
-    /// Picks the notes behind a swell. The same ones again, or none, bring everything back.
-    func pick(_ notes: Set<UUID>) { chosen = notes == picked ? [] : notes }
+    /// True when a range is on and this note sits outside it.
+    func isOutside(_ item: HistoryItem) -> Bool {
+        guard let range else { return false }
+        return !range.contains(hour(of: item))
+    }
 
-    func showAll() { chosen = [] }
+    /// Picks the notes behind a swell. The same ones again, or none, bring everything back.
+    func pick(_ notes: Set<UUID>) {
+        range = nil
+        chosen = notes == picked ? [] : notes
+    }
+
+    /// Drags a stretch of the day. A missing range, or one too small to mean anything, shows everything again.
+    func select(_ range: DayRange?) {
+        chosen = []
+        self.range = range
+    }
+
+    func showAll() {
+        chosen = []
+        range = nil
+    }
 
     func showToday() {
         query = ""
@@ -80,6 +110,8 @@ final class HistoryBrowser {
         pointed = []
         pastDay = day.flatMap { calendar.isDate($0, inSameDayAs: now()) ? nil : calendar.startOfDay(for: $0) }
     }
+
+    func hour(of item: HistoryItem) -> Double { DayShape.hour(of: item.createdAt, calendar: calendar) }
 
     private var nextDay: Date { calendar.date(byAdding: .day, value: 1, to: day) ?? .distantFuture }
 }

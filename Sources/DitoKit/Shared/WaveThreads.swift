@@ -22,12 +22,14 @@ struct WaveThreads {
     var shape: (Double) -> Double = { pow(sin(.pi * $0), 2.2) }
     /// The brightness at a place from 0 to 1. Without it, the threads fade towards both ends.
     var light: ((Double) -> Double)?
+    /// Grey threads, for the day line outside a selected range.
+    var isMuted = false
 
     func draw(in context: inout GraphicsContext, time: Double) {
         guard strength > 0.004, width > 4 else { return }
         // Light adds up on black. On white it would vanish, so the threads are inked over each other instead.
         context.blendMode = isOnLight ? .normal : .plusLighter
-        for (index, color) in (isOnLight ? Theme.waveOnLight : Theme.Notch.ripple).enumerated() {
+        for (index, color) in colors.enumerated() {
             let k = Double(index)
             func swing(_ u: Double) -> Double {
                 let turn: Double = u * (10 + k * 2.6) * density + time * (3.2 + k * 0.7) + k * 1.3
@@ -75,5 +77,10 @@ struct WaveThreads {
     private func shading(_ stops: [Gradient.Stop]) -> GraphicsContext.Shading {
         .linearGradient(
             Gradient(stops: stops), startPoint: CGPoint(x: left, y: 0), endPoint: CGPoint(x: left + width, y: 0))
+    }
+
+    private var colors: [Color] {
+        if isMuted { return isOnLight ? Theme.waveMutedOnLight : Theme.waveMutedOnDark }
+        return isOnLight ? Theme.waveOnLight : Theme.Notch.ripple
     }
 }

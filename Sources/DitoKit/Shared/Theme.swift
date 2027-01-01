@@ -21,6 +21,23 @@ enum Theme {
     /// The wave's threads on a white window, deep enough to see.
     static let waveOnLight: [Color] = [0xF2542D, 0xF0A020, 0x1E9BD7, 0xE8577A, 0x7A6BD8].map { Color(hex: $0) }
 
+    /// The same threads once a range is picked: grey, so the stretch inside the lens keeps the colour.
+    static let waveMutedOnLight: [Color] = [0x8E8E93, 0xA1A1A6, 0x7C7C82, 0x98989E, 0x86868C].map { Color(hex: $0) }
+    static let waveMutedOnDark: [Color] = [0x8A8A8A, 0x9A9A9A, 0x747474, 0x909090, 0x7E7E7E].map { Color(hex: $0) }
+
+    /// The frosted lens over a selected stretch of the day line.
+    enum Lens {
+        static let fill = Color.white.opacity(0.07)
+        static let fillOnLight = Color.white.opacity(0.42)
+        static let hairline = Color.white.opacity(0.22)
+        static let hairlineOnLight = Color.black.opacity(0.10)
+        static let notch = Color.white.opacity(0.78)
+        static let notchOnLight = Color.black.opacity(0.38)
+        static let chip = dynamic(light: 0xF4F4F5, dark: 0x1C1C1E)
+        static let shadow = Color.black.opacity(0.28)
+        static let dimmed = 0.28
+    }
+
     /// The notch is black in both themes, so its colours don't change.
     enum Notch {
         static let text = Color(hex: 0xFAFAFA)

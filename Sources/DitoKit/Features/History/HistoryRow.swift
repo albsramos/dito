@@ -8,6 +8,8 @@ struct HistoryRow: View {
     let search: Search
     /// See `ScrollEdge`.
     let edge: Double
+    /// Outside the day's selected range, so the note fades.
+    var isDimmed = false
     let onCopy: () -> Void
     let onTogglePin: () -> Void
     let onRemove: () -> Void
@@ -23,6 +25,7 @@ struct HistoryRow: View {
         .padding(.top, 12)
         .padding(.bottom, 4)
         .contentShape(.rect)
+        .opacity(isDimmed ? Theme.Lens.dimmed : 1)
         .onHover { isHovered = $0 }
     }
 
