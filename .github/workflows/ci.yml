@@ -62,6 +62,21 @@ jobs:
             echo "PREVIEW ${f%.png} $(base64 -i "${f%.png}.jpg" | tr -d '\n')"
             rm "${f%.png}.jpg"
           done
+      - name: Film the History range
+        run: |
+          defaults write -g AppleLanguages -array en-GB
+          defaults write -g AppleLocale -string en_GB
+          defaults write -g AppleICUForce24HourTime -bool true
+          DITO_RANGE_FILM="${{ github.workspace }}/dist/range-film" swift test --filter RangeFilmTests
+      - name: Print range stills
+        if: ${{ !cancelled() }}
+        run: |
+          cd dist/range-film
+          for f in history-range-*.png; do
+            sips -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "PREVIEW ${f%.png} $(base64 -i "${f%.png}.jpg" | tr -d '\n')"
+            rm "${f%.png}.jpg"
+          done
       - run: ./scripts/bundle.sh
       - name: Zip the app
         # Dito 0.1.0 looks for this file when it checks for updates.
@@ -86,6 +101,11 @@ jobs:
         with:
           name: snapshots
           path: dist/snapshots
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: history-range-film
+          path: dist/range-film
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: Dito
