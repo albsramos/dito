@@ -31,6 +31,21 @@ struct DayShape: Equatable {
 
     var labels: [Int] { (0...3).map { hours.lowerBound + $0 * (hours.upperBound - hours.lowerBound) / 3 } }
 
+    /// Hours from midnight at a place from 0 to 1.
+    func hour(at place: Double) -> Double { Double(hours.lowerBound) + min(1, max(0, place)) * span }
+
+    /// Where an hour sits on the line, from 0 to 1.
+    func place(of hour: Double) -> Double { span == 0 ? 0 : min(1, max(0, (hour - Double(hours.lowerBound)) / span)) }
+
+    /// Notes whose swell falls inside the range, inclusive.
+    func notes(in range: DayRange) -> Set<UUID> { Set(swells.filter { range.contains($0.hour) }.map(\.id)) }
+
+    /// Hours from midnight, matching the swell the line draws. Minutes, not seconds.
+    static func hour(of date: Date, calendar: Calendar = .current) -> Double {
+        let time = calendar.dateComponents([.hour, .minute], from: date)
+        return Double(time.hour ?? 0) + Double(time.minute ?? 0) / 60
+    }
+
     /// The nearest note to a place and the ones that share its swell. Empty where the line is flat.
     func notes(near place: Double) -> Set<UUID> {
         let hour = Double(hours.lowerBound) + place * span

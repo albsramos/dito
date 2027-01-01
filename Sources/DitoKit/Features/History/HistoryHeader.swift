@@ -39,6 +39,7 @@ struct HistoryHeader: View {
             }
             line
             caption.frame(minHeight: 24, alignment: .top)
+            if browser.range != nil, !isLive { rangeSummary }
         }
         .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
     }
@@ -46,8 +47,34 @@ struct HistoryHeader: View {
     private var line: some View {
         DayLine(
             shape: DayShape(items: browser.dayNotes), picked: browser.picked, pointed: browser.pointed, isLive: isLive,
-            level: { dictation?.level ?? 0 }, onPick: browser.pick, onPoint: { if browser.pointed != $0 { browser.pointed = $0 } })
+            range: browser.range, level: { dictation?.level ?? 0 }, onPick: browser.pick,
+            onPoint: { if browser.pointed != $0 { browser.pointed = $0 } }, onRange: browser.select)
         .frame(height: lineHeight)
+    }
+
+    /// "12:40 – 16:10 · 3 notes", with a quiet way back to the whole day.
+    private var rangeSummary: some View {
+        let count = browser.ranged.count
+        let notes = count == 1 ? "1 note" : "\(count) notes"
+        let text = "\(DayLine.clock(browser.range?.start ?? 0)) – \(DayLine.clock(browser.range?.end ?? 0)) · \(notes)"
+        return ZStack {
+            Text(text)
+                .font(.system(size: 12, design: .monospaced))
+                .foregroundStyle(Theme.secondaryText)
+            HStack {
+                Spacer()
+                Button("Show all", action: browser.showAll)
+                    .buttonStyle(.plain)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.secondaryText)
+                    .keyboardShortcut(.cancelAction)
+            }
+        }
+        .padding(.horizontal, 22)
+        .padding(.bottom, 6)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(text)
+        .transition(.opacity)
     }
 
     /// Talking in this window, up to the last word.

@@ -16,7 +16,7 @@ struct HistoryView: View {
 
     init(
         store: HistoryStore, dictation: DictationStore? = nil, startHint: String, query: String = "", isSearchAsked: Bool = false,
-        onCopy: @escaping (String) -> Void
+        range: DayRange? = nil, onCopy: @escaping (String) -> Void
     ) {
         self.store = store
         self.dictation = dictation
@@ -25,6 +25,7 @@ struct HistoryView: View {
         let browser = HistoryBrowser(store: store)
         browser.query = query
         browser.isSearchAsked = isSearchAsked
+        if let range { browser.select(range) }
         _browser = State(initialValue: browser)
     }
 
@@ -32,11 +33,12 @@ struct HistoryView: View {
     private struct Change: Equatable {
         let day: Date
         let picked: Set<UUID>
+        let range: DayRange?
         let count: Int
     }
 
     var body: some View {
-        let change = Change(day: browser.day, picked: browser.picked, count: store.items.count)
+        let change = Change(day: browser.day, picked: browser.picked, range: browser.range, count: store.items.count)
         VStack(spacing: 0) {
             // The line grows with a big window.
             HistoryHeader(
@@ -108,7 +110,9 @@ struct HistoryView: View {
     private func rows(_ items: [HistoryItem], isDateShown: Bool) -> some View {
         let search = Search(browser.query)
         return ForEach(items) { item in
-            HistoryRow(item: item, isDateShown: isDateShown, search: search, edge: edge) {
+            HistoryRow(
+                item: item, isDateShown: isDateShown, search: search, edge: edge, isDimmed: browser.isOutside(item)
+            ) {
                 onCopy(item.text)
             } onTogglePin: {
                 store.togglePin(item.id)

@@ -56,7 +56,9 @@ struct HistoryBrowserTests {
     @Test func searchLooksAtEveryDay() throws {
         let (browser, items) = try makeBrowser()
         browser.pick([items[0].id])
+        browser.select(DayRange(12, 15))
         browser.query = "mia"
+        #expect(browser.range == nil)
         #expect(browser.title == "All days")
         #expect(browser.notes.map(\.text) == ["mia", "train to mia"])
         #expect(browser.dayNotes.map(\.text) == ["mia"])
@@ -76,6 +78,39 @@ struct HistoryBrowserTests {
         let shape = DayShape(items: items, calendar: calendar)
         #expect(shape.hours.lowerBound <= 5 && shape.hours.upperBound == 24)
         #expect(shape.labels.count == 4 && (24 - shape.hours.lowerBound) % 3 == 0)
+    }
+
+    @Test func draggingARangeKeepsTheDayAndFadesNotesOutsideIt() throws {
+        let (browser, items) = try makeBrowser()
+        browser.select(DayRange(12, 15))
+        #expect(browser.picked.isEmpty)
+        #expect(browser.notes.map(\.text) == ["dentist", "mia"])
+        #expect(browser.pinned.isEmpty)
+        #expect(browser.ranged == [items[0].id])
+        #expect(!browser.isOutside(items[0]) && browser.isOutside(items[1]))
+        browser.pick([items[1].id])
+        #expect(browser.range == nil && browser.notes.map(\.text) == ["mia"])
+        browser.select(DayRange(12, 15))
+        browser.showAll()
+        #expect(browser.range == nil && browser.notes.count == 2 && browser.pinned.count == 1)
+    }
+
+    @Test func aRangeStaysOnTheDayAndKeepsItsWidthWhenMoved() {
+        let hours = 8...20
+        #expect(DayRange(16, 12) == DayRange(12, 16))
+        #expect(DayRange(7, 9).clamped(to: hours) == DayRange(8, 9))
+        #expect(DayRange(10, 12).moved(by: 10, in: hours) == DayRange(18, 20))
+        #expect(DayRange(10, 14).moving(leadingTo: 14.5, in: hours).start == 14 - 1.0 / 60)
+        #expect(DayRange(10, 14).moving(trailingTo: 9.5, in: hours).end == 10 + 1.0 / 60)
+    }
+
+    @Test func notesInsideARangeAreTheOnesTheSummaryCounts() throws {
+        let (_, items) = try makeBrowser()
+        let shape = DayShape(items: Array(items[...1]), calendar: calendar)
+        #expect(shape.notes(in: DayRange(12, 15)) == [items[0].id])
+        #expect(shape.notes(in: DayRange(11, 12)) == [items[1].id])
+        #expect(shape.hour(at: 0) == 8 && shape.place(of: 14) == 0.5)
+        #expect(DayShape.hour(of: items[1].createdAt, calendar: calendar) == 11 + 42.0 / 60)
     }
 
     @Test func pickedNotesStandOut() throws {
