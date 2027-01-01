@@ -7,9 +7,11 @@ import FoundationNetworking
 struct DeepgramAPI: ProviderAPI {
     private static let address = URL(string: "https://api.deepgram.com/v1")!
 
-    func transcription(of wav: Data, model: String, words: Vocabulary, key: String?) -> URLRequest {
+    func transcription(of wav: Data, model: String, words: Vocabulary, language: SpokenLanguage?, key: String?) -> URLRequest {
         var parts = URLComponents(url: Self.address.appendingPathComponent("listen"), resolvingAgainstBaseURL: false)!
-        let options = [("model", model), ("language", "multi"), ("smart_format", "true")] + words.used.map { ("keyterm", $0) }
+        var options = [("model", model), ("language", "multi"), ("smart_format", "true")]
+        if let language { options.append(("language_hint", language.code)) }
+        options += words.used.map { ("keyterm", $0) }
         parts.queryItems = options.map { URLQueryItem(name: $0.0, value: $0.1) }
         // A plus would be read as a space, so "C++" needs this.
         parts.percentEncodedQuery = parts.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")

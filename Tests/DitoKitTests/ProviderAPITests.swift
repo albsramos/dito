@@ -12,7 +12,7 @@ struct ProviderAPITests {
 
     private func request(_ provider: Provider, endpoint: CustomEndpoint? = nil, key: String? = "secret") throws -> (URLRequest, String) {
         let api = try #require(provider.api(endpoint: endpoint))
-        let request = api.transcription(of: wav, model: "the-model", words: words, key: key)
+        let request = api.transcription(of: wav, model: "the-model", words: words, language: .portuguese, key: key)
         #expect(request.httpMethod == "POST")
         return (request, String(decoding: request.httpBody ?? Data(), as: UTF8.self))
     }
@@ -24,13 +24,21 @@ struct ProviderAPITests {
         #expect(body.contains("name=\"model\"\r\n\r\nthe-model\r\n"))
         #expect(body.contains("name=\"response_format\"\r\n\r\njson\r\n"))
         #expect(body.contains("name=\"keywords[]\"\r\n\r\nuseEffect\r\n") && body.contains("name=\"keywords[]\"\r\n\r\nC++ & more\r\n"))
+        #expect(body.contains("name=\"languages[]\"\r\n\r\npt\r\n"))
         #expect(body.contains("sound") && !body.contains("temperature"))
+    }
+
+    /// These would write Portuguese even if you spoke English.
+    @Test(arguments: [Provider.groq, .elevenLabs, .custom])
+    func theLanguageIsOnlyEverAHint(provider: Provider) throws {
+        let (_, body) = try request(provider, endpoint: CustomEndpoint(address: "https://a.com", model: "m"))
+        #expect(!body.contains("language"))
     }
 
     @Test func deepgramGetsTheRecordingByItself() throws {
         let (request, body) = try request(.deepgram)
         let url = try #require(request.url?.absoluteString)
-        #expect(url.hasPrefix("https://api.deepgram.com/v1/listen?model=the-model&language=multi&smart_format=true&keyterm=useEffect"))
+        #expect(url.hasPrefix("https://api.deepgram.com/v1/listen?model=the-model&language=multi&smart_format=true&language_hint=pt&keyterm=useEffect"))
         #expect(url.contains("keyterm=C%2B%2B%20%26%20more"))
         #expect(request.value(forHTTPHeaderField: "Authorization") == "Token secret")
         #expect(request.value(forHTTPHeaderField: "Content-Type") == "audio/wav")

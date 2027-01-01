@@ -57,6 +57,13 @@ struct OnlineSpeechTests {
         #expect(await groq.requests.count == 2)
     }
 
+    @Test func aLongRecordingGetsMoreTime() async throws {
+        let groq = FakeServer()
+        _ = try await service(groq).transcribe(speech, with: turbo)
+        _ = try await service(groq).transcribe([Float](repeating: 0.1, count: 16_000 * 300), with: turbo)
+        #expect(await groq.requests.map(\.timeoutInterval) == [20.5, 170])
+    }
+
     @Test func roomNoiseIsNotSent() async throws {
         let groq = FakeServer()
         #expect(try await service(groq).transcribe([Float](repeating: 0.001, count: 16_000), with: turbo) == "")

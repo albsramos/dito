@@ -7,9 +7,11 @@ struct SpeechRouter: SpeechTranscribing {
     private let online: OnlineSpeechService
 
     init(keys: any KeyKeeping = ProviderKeychain()) {
-        online = OnlineSpeechService(keys: keys, endpoint: { ProviderManager(keys: keys).endpoint }) {
-            Vocabulary(UserDefaults.standard.string(forKey: ModelStore.wordsKey) ?? "")
-        }
+        online = OnlineSpeechService(
+            keys: keys, endpoint: { ProviderManager(keys: keys).endpoint },
+            words: { Vocabulary(UserDefaults.standard.string(forKey: ModelStore.wordsKey) ?? "") },
+            // Nil until you choose one, so nobody is taken for an English speaker.
+            language: { UserDefaults.standard.string(forKey: ModelStore.languageKey).flatMap(SpokenLanguage.init) })
     }
 
     func prepare(_ model: SpeechChoice) async throws {

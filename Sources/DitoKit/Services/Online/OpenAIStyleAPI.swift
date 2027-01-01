@@ -8,7 +8,7 @@ struct OpenAIStyleAPI: ProviderAPI {
     enum Flavour {
         /// Says how sure it is of each part, so made-up words can be left out.
         case whisper
-        /// Takes your words as a list.
+        /// Takes your words as a list, and your language as a hint.
         case openAI
         /// Only what every such server understands.
         case compatible
@@ -17,10 +17,11 @@ struct OpenAIStyleAPI: ProviderAPI {
     let address: URL
     let flavour: Flavour
 
-    func transcription(of wav: Data, model: String, words: Vocabulary, key: String?) -> URLRequest {
+    func transcription(of wav: Data, model: String, words: Vocabulary, language: SpokenLanguage?, key: String?) -> URLRequest {
         var request = request("audio/transcriptions", key: key)
         var fields = [(name: "model", value: model), (name: "response_format", value: flavour == .whisper ? "verbose_json" : "json")]
         if flavour == .openAI {
+            if let language { fields.append((name: "languages[]", value: language.code)) }
             fields += words.used.map { (name: "keywords[]", value: $0) }
         } else {
             fields.append((name: "temperature", value: "0"))

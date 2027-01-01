@@ -65,6 +65,8 @@ write its `ProviderAPI`, and draw its `ProviderMark`. If it speaks OpenAI's lang
 - Connecting doesn't change the model in use, and Dito never picks a provider by itself: your voice only goes online if you say so.
 - `Vocabulary` is Your words. Each provider takes them differently. For a faint noise Whisper may repeat them back, so `OpenAIStyleAPI` leaves
   out what Whisper wasn't sure of.
+- The language you chose goes along only where it's a hint, at OpenAI and Deepgram. Whisper and Scribe take it as a fact, and would garble
+  another language.
 - There are no live words, because every look would be another request. `DictationStore` asks once at a pause and once at the end, and
   `OnlineSpeechService` answers a repeated question from memory.
 - If a provider fails, the dictation goes back to **paused** with a `problem` and keeps the recording, so the shortcut tries again. With

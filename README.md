@@ -25,7 +25,7 @@ Dictation for macOS that lives in the notch and works offline, or online with yo
   Models**. Then each recording goes to the provider you picked, no model takes up memory, and the words appear when you finish
   or pause instead of as you talk. Every model shows where your voice goes.
 - List your names and terms under **Your words**, and online models spell them your way.
-- If a provider can't be reached, your recording is kept so you can try again. You can also let a model on your Mac finish it.
+- If a provider fails, your recording is kept so you can try again. You can also let a model on your Mac finish it.
 
 **Settings → Privacy** shows where your voice goes, and whether macOS lets Dito use the microphone and type for you, with a button to each switch.
 **Settings → General → Uninstall** removes Dito and everything it saved. [What Dito can reach and what it keeps](SECURITY.md)

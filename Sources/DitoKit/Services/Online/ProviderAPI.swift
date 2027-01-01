@@ -23,8 +23,9 @@ enum OnlineProblem: LocalizedError, Equatable {
 
 /// How one provider wants to be asked, and how it answers. To add a provider, write one of these.
 protocol ProviderAPI: Sendable {
-    /// Asks for the words in a recording.
-    func transcription(of wav: Data, model: String, words: Vocabulary, key: String?) -> URLRequest
+    /// Asks for the words in a recording. `language` is the one you chose, to be sent only as a hint. Some providers would
+    /// write everything in that language instead, even when you speak another.
+    func transcription(of wav: Data, model: String, words: Vocabulary, language: SpokenLanguage?, key: String?) -> URLRequest
     /// Asks something harmless that needs a key. No audio is sent.
     func check(key: String?) -> URLRequest
     /// The words in an answer. `isFaint` means that there was hardly any sound.
@@ -45,8 +46,9 @@ extension Provider {
 }
 
 extension URLRequest {
-    /// Long enough for a slow connection, short enough not to leave you waiting.
-    static func asking(_ url: URL) -> URLRequest { URLRequest(url: url, timeoutInterval: 20) }
+    /// Long enough for a slow connection, short enough not to leave you waiting. A recording gets longer.
+    static let patience = 20.0
+    static func asking(_ url: URL) -> URLRequest { URLRequest(url: url, timeoutInterval: patience) }
 
     /// Fills in a form with a recording, as a web page would.
     mutating func send(_ fields: [(name: String, value: String)], wav: Data) {

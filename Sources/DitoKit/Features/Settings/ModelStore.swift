@@ -30,7 +30,7 @@ public final class ModelStore {
         self.manager = manager
         self.providers = providers ?? NoProviders()
         self.defaults = defaults
-        language = defaults.string(forKey: "language").flatMap(SpokenLanguage.init) ?? .english
+        language = defaults.string(forKey: Self.languageKey).flatMap(SpokenLanguage.init) ?? .english
         words = defaults.string(forKey: Self.wordsKey) ?? ""
         isFallbackChosen = defaults.bool(forKey: Self.fallbackKey)
         installed = Set(SpeechModel.allCases.filter(manager.isInstalled))
@@ -60,9 +60,10 @@ public final class ModelStore {
 
     public func choose(_ language: SpokenLanguage) {
         self.language = language
-        defaults.set(language.rawValue, forKey: "language")
+        defaults.set(language.rawValue, forKey: Self.languageKey)
     }
 
+    nonisolated static let languageKey = "language"
     nonisolated static let wordsKey = "words"
     private static let fallbackKey = "isFallbackChosen"
 

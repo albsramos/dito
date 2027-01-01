@@ -6,7 +6,7 @@ import FoundationNetworking
 struct ElevenLabsAPI: ProviderAPI {
     private static let address = URL(string: "https://api.elevenlabs.io/v1")!
 
-    func transcription(of wav: Data, model: String, words: Vocabulary, key: String?) -> URLRequest {
+    func transcription(of wav: Data, model: String, words: Vocabulary, language: SpokenLanguage?, key: String?) -> URLRequest {
         var request = request("speech-to-text", key: key)
         // Otherwise it also writes down sounds, such as (laughter).
         let fields = [(name: "model_id", value: model), (name: "tag_audio_events", value: "false")]

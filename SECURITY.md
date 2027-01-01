@@ -33,7 +33,7 @@ Dito connects only after you press a button, or when you dictate with an online 
 |---|---|---|
 | Download a speech model | `huggingface.co` and its download servers (`hf.co`) | A normal file request |
 | Connect a provider | That provider | The key, but no audio |
-| Finish or pause a dictation, with a provider in use | That provider | The recording, the key, and the list in Your words |
+| Finish or pause a dictation, with a provider in use | That provider | The recording, the key, the list in Your words, and for OpenAI and Deepgram the language you chose |
 | Check for updates | `api.github.com` | A normal request for the latest version number |
 
 The providers are at `api.groq.com`, `api.openai.com`, `api.deepgram.com` and `api.elevenlabs.io`, or at the address you enter for your

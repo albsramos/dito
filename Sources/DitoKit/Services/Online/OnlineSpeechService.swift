@@ -10,32 +10,35 @@ actor OnlineSpeechService {
     private let keys: any KeyKeeping
     private let endpoint: @Sendable () -> CustomEndpoint?
     private let words: @Sendable () -> Vocabulary
+    private let language: @Sendable () -> SpokenLanguage?
     private let send: Send
     /// The last recording's answer, so asking again about the same words costs nothing.
     private var last: (question: Int, task: Task<String, Error>)?
 
     init(
         keys: any KeyKeeping, endpoint: @escaping @Sendable () -> CustomEndpoint? = { nil },
-        words: @escaping @Sendable () -> Vocabulary = { Vocabulary("") }, send: Send? = nil
+        words: @escaping @Sendable () -> Vocabulary = { Vocabulary("") },
+        language: @escaping @Sendable () -> SpokenLanguage? = { nil }, send: Send? = nil
     ) {
         self.keys = keys
         self.endpoint = endpoint
         self.words = words
+        self.language = language
         self.send = send ?? Self.online
     }
 
     func beginRecording() { last = nil }
 
-    /// The providers work out the language by themselves.
     func transcribe(_ samples: [Float], with model: OnlineModel) async throws -> String {
-        let words = words()
+        let (words, language) = (words(), language())
         var hasher = Hasher()
         hasher.combine(samples)
         hasher.combine(model)
         hasher.combine(words.prompt)
+        hasher.combine(language)
         let id = hasher.finalize()
         if let last, last.question == id { return try await last.task.value }
-        let task = Task { try await text(of: samples, model: model, words: words) }
+        let task = Task { try await text(of: samples, model: model, words: words, language: language) }
         last = (id, task)
         do {
             return try await task.value
@@ -57,7 +60,9 @@ actor OnlineSpeechService {
         try Self.verify(status, data, from: provider)
     }
 
-    private func text(of samples: [Float], model: OnlineModel, words: Vocabulary) async throws -> String {
+    private func text(
+        of samples: [Float], model: OnlineModel, words: Vocabulary, language: SpokenLanguage?
+    ) async throws -> String {
         let provider = model.provider
         guard let api = provider.api(endpoint: endpoint()) else { throw OnlineProblem.notConnected(provider) }
         let key = keys.read(provider)
@@ -67,7 +72,9 @@ actor OnlineSpeechService {
         for part in Recording.parts(of: samples) {
             let loudest = Recording.loudest(in: part)
             guard loudest > 0 else { continue }
-            let request = api.transcription(of: Recording.wav(part), model: model.name, words: words, key: key)
+            var request = api.transcription(of: Recording.wav(part), model: model.name, words: words, language: language, key: key)
+            // Nothing arrives while the provider listens, and a slow server needs about half as long as you talked.
+            request.timeoutInterval = URLRequest.patience + Double(part.count) / Double(Recording.sampleRate) / 2
             let (data, status) = try await answer(to: request, from: provider)
             try Self.verify(status, data, from: provider)
             guard let text = try? api.text(in: data, isFaint: loudest < 0.25, words: words) else {

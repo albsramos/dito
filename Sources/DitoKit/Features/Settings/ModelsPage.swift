@@ -130,14 +130,14 @@ private struct FallbackRow: View {
     var body: some View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
-                Text("Use this Mac if an online provider can't be reached")
+                Text("Use this Mac if an online provider fails")
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(Theme.text)
                 Text(caption).font(.system(size: 13)).foregroundStyle(Theme.secondaryText)
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            Toggle("Use this Mac if an online provider can't be reached", isOn: Binding { store.fallback != nil } set: { store.setFallback($0) })
+            Toggle("Use this Mac if an online provider fails", isOn: Binding { store.fallback != nil } set: { store.setFallback($0) })
                 .tint(Theme.accent)
                 .toggleStyle(.switch)
                 .labelsHidden()
