@@ -107,7 +107,8 @@ struct HistoryHeader: View {
         guard let dictation, dictation.isInWindow else { return nil }
         switch dictation.phase {
         case .idle: return nil
-        case .waking, .listening, .paused, .finishing: return dictation.transcript.isEmpty ? "Listening" : dictation.transcript
+        case .waking, .listening, .paused, .finishing:
+            return dictation.problem ?? (dictation.transcript.isEmpty ? "Listening" : dictation.transcript)
         case .finished(let message), .failed(let message): return message
         }
     }
@@ -148,7 +149,7 @@ private struct TalkButtons: View {
     var body: some View {
         if isTalking || (store.isInWindow && store.phase == .finishing) {
             IconButton(title: "Cancel", systemImage: "xmark") { store.cancel() }
-            AccentPill(title: store.phase == .finishing ? "Finishing" : "Done", isBusy: store.phase == .finishing) {
+            AccentPill(title: store.doneTitle, isBusy: store.phase == .finishing) {
                 Task { await store.finish() }
             }
         } else {

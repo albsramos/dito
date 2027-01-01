@@ -68,9 +68,10 @@ struct ModelPicker: View {
             ScrollViewReader { reader in
                 FadingScroll(maxHeight: 300) {
                     VStack(alignment: .leading, spacing: 0) {
-                        section("On this \(Device.name)", matching.filter(store.installed.contains))
+                        section("On this \(Device.name)", matching.filter { store.installed.contains($0) && !$0.isOnline })
                         section("Suggested for \(store.language.title)", others.filter { $0 == store.suggested })
                         section("More for \(store.language.title)", others.filter { $0 != store.suggested })
+                        section("Online", matching.filter(\.isOnline))
                     }
                 }
                 .onChange(of: candidate) { _, model in
@@ -97,7 +98,7 @@ struct ModelPicker: View {
 
     /// Not downloaded, and only the ones that know your language.
     private var others: [SpeechModel] {
-        matching.filter { !store.installed.contains($0) && $0.understands(store.language) }
+        matching.filter { !store.installed.contains($0) && !$0.isOnline && $0.understands(store.language) }
     }
 
     @ViewBuilder private func section(_ title: String, _ models: [SpeechModel]) -> some View {
@@ -132,11 +133,13 @@ private struct ModelRow: View {
                 Button(action: onSelect) { details.contentShape(.rect) }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(isUsed ? .isSelected : [])
-                if isInstalled, !isUsed {
-                    IconButton(title: "Remove from this \(Device.name)", systemImage: "trash.fill") { store.remove(model) }
+                if store.isRemovable(model) {
+                    IconButton(title: model.isOnline ? "Forget the key" : "Remove from this \(Device.name)", systemImage: "trash.fill") { store.remove(model) }
                 }
             }
-            if isCandidate, !isInstalled, store.downloads[model] == nil {
+            if isCandidate, !isInstalled, model.isOnline {
+                GroqKeyForm(store: store, model: model, action: "Check and use").padding(.leading, 26).transition(.opacity)
+            } else if isCandidate, !isInstalled, store.downloads[model] == nil {
                 Button("Download and use") { Task { await store.download(model, isUsedAfter: true) } }
                     .buttonStyle(PrimaryButtonStyle())
                     .frame(width: 170)

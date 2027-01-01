@@ -8,13 +8,17 @@ struct WelcomeView: View {
     private var selection: SpeechModel { picked ?? store.suggested }
     private var download: ModelDownload? { store.downloads[selection] }
 
+    private var place: String {
+        selection.isOnline ? "Groq gets each recording and sends back the words." : "Everything runs on this \(Device.name)."
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Welcome to Dito")
                 .font(.system(size: 26, weight: .semibold))
                 .foregroundStyle(Theme.text)
                 .accessibilityAddTraits(.isHeader)
-            Text("Everything runs on this \(Device.name). You can change this later in Settings.")
+            Text("\(place) You can change this later in Settings.")
                 .font(.system(size: 15))
                 .foregroundStyle(Theme.secondaryText)
                 .padding(.top, 8)
@@ -36,12 +40,16 @@ struct WelcomeView: View {
             }
             .padding(.top, 18)
             if let error = store.errorMessage { Notice(text: error).padding(.top, 12) }
-            Button(download?.title ?? "Download and continue") {
-                Task { await store.download(selection) }
+            if selection.isOnline {
+                GroqKeyForm(store: store, model: selection, action: "Check and continue").padding(.top, 22)
+            } else {
+                Button(download?.title ?? "Download and continue") {
+                    Task { await store.download(selection) }
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .monospacedDigit()
+                .padding(.top, 22)
             }
-            .buttonStyle(PrimaryButtonStyle())
-            .monospacedDigit()
-            .padding(.top, 22)
             if let download { DownloadStatus(download: download, size: selection.downloadSize).padding(.top, 14).transition(.opacity) }
         }
         .animation(.smooth(duration: 0.35), value: download != nil)

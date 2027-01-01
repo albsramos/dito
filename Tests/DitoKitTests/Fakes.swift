@@ -9,7 +9,8 @@ final class FakeRecorder: AudioRecording {
     var level: Float { isRunning ? 0.7 : 0 }
 
     func requestPermission() async -> Bool { isAllowed }
-    func start() throws { isRunning = true }
+    private(set) var isStopped = false
+    func start() throws { (isRunning, isStopped) = (true, false) }
     func pause() { isRunning = false }
     func resume() throws {
         if isResumeFailing { throw MicRecorder.Failure.noMicrophone }
@@ -17,18 +18,22 @@ final class FakeRecorder: AudioRecording {
     }
     func samples() -> [Float] { recorded }
     func stop() -> [Float] {
-        isRunning = false
+        (isRunning, isStopped) = (false, true)
         return recorded
     }
 }
 
 actor FakeTranscriber: SpeechTranscribing {
     var result: Result<String, Error>
+    private(set) var asked = 0
     init(_ result: Result<String, Error>) { self.result = result }
     func set(_ result: Result<String, Error>) { self.result = result }
     func prepare(_ model: SpeechModel) async throws {}
     func beginRecording() async {}
-    func transcribe(_ samples: [Float], with model: SpeechModel) async throws -> String { try result.get() }
+    func transcribe(_ samples: [Float], with model: SpeechModel) async throws -> String {
+        asked += 1
+        return try result.get()
+    }
 }
 
 @MainActor
@@ -61,6 +66,7 @@ struct FakeModelManager: SpeechModelManaging {
         await hold()
         if isFailing { throw URLError(.notConnectedToInternet) }
     }
+    func connect(_ model: SpeechModel, key: String) async throws { if isFailing { throw GroqProblem.refusedKey } }
     func remove(_ model: SpeechModel) throws { if isRemoveFailing { throw CocoaError(.fileWriteNoPermission) } }
 }
 

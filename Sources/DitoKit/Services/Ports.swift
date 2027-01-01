@@ -15,10 +15,16 @@ public protocol SpeechTranscribing: Sendable {
 public protocol SpeechModelManaging: Sendable {
     func isInstalled(_ model: SpeechModel) -> Bool
     func isSupported(_ model: SpeechModel) -> Bool
-    /// Goes online. Only this and `UpdateChecking` do.
+    /// Goes online. So do `connect`, `UpdateChecking`, and transcribing with a model that `isOnline`. Nothing else does.
     func download(_ model: SpeechModel, onProgress: @escaping @Sendable (ModelDownload) -> Void) async throws
     /// Does nothing if the model isn't there.
     func remove(_ model: SpeechModel) throws
+    /// Checks the key for a model that `isOnline`, then saves it.
+    func connect(_ model: SpeechModel, key: String) async throws
+}
+
+extension SpeechModelManaging {
+    public func connect(_ model: SpeechModel, key: String) async throws { throw CocoaError(.featureUnsupported) }
 }
 
 /// The model's files aren't the ones Dito knows, so it won't load them.

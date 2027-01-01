@@ -70,6 +70,32 @@ struct SnapshotTests {
         }
     }
 
+    @Test func groq() async throws {
+        let models = ModelStore(manager: FakeModelManager(installed: Set(SpeechModel.online)), defaults: temporaryDefaults())
+        models.setWords("TypeScript, React, useEffect, Next.js, pnpm, PostgreSQL, pgx, Docker, Kubernetes, FastAPI, Claude Code")
+        let history = HistoryStore(file: temporaryFile(), defaults: temporaryDefaults())
+        let settings = SettingsView(
+            store: models, shortcuts: ShortcutStore(defaults: temporaryDefaults()),
+            updates: UpdateStore(checker: FakeUpdateChecker(), current: AppVersion("0.4.0")!), history: history,
+            uninstall: UninstallStore(remover: FakeRemover(), models: models, history: history),
+            permissions: PermissionStore(manager: FakePermissions()))
+        try await save(settings.background(Theme.background), "groq-settings", size: CGSize(width: 560, height: 700), scheme: .dark)
+        try await save(
+            ModelPicker(store: models, isOpen: true).padding(16).background(Theme.background), "groq-models",
+            size: CGSize(width: 560, height: 480), scheme: .dark, scrolledTo: 90)
+        try await save(
+            GroqKeyForm(store: models, model: .groqTurbo, action: "Check and use").padding(16).background(Theme.background), "groq-key",
+            size: CGSize(width: 480, height: 130), scheme: .dark)
+        let dictation = DictationStore(
+            recorder: FakeRecorder(), transcriber: FakeTranscriber(.failure(GroqProblem.unreachable)), inserter: FakeInserter(),
+            models: models, history: history)
+        await dictation.start()
+        await dictation.finish()
+        let layout = NotchLayout(notch: CGSize(width: 200, height: 34), hasNotch: true)
+        try await save(
+            NotchView(store: dictation, layout: layout).background(.gray), "groq-failed", size: layout.windowSize, scheme: .dark)
+    }
+
     /// A day with notes from morning to evening, a pinned one, and one from two days ago.
     private func makeHistory() throws -> HistoryStore {
         let today = Calendar.current.startOfDay(for: Date())

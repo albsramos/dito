@@ -17,7 +17,8 @@ struct FadingScroll<Content: View>: View {
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .scrollView) } action: { frame in
                     contentHeight = frame.height
                     above = min(1, max(0, -frame.minY / 24))
-                    below = min(1, max(0, (frame.maxY - min(maxHeight, frame.height)) / 24))
+                    let hidden: Double = frame.maxY - min(maxHeight, frame.height)
+                    below = min(1, max(0, hidden / 24))
                 }
         }
         .scrollBounceBehavior(.basedOnSize)

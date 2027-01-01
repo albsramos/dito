@@ -17,6 +17,7 @@ struct SettingsView: View {
         let update: UpdateStore.State
         let language: SpokenLanguage
         let models: Set<SpeechModel>
+        let model: SpeechModel?
         let isDownloading: Bool
         let isHistoryKept: Bool
         let permissions: [Permission: Permission.Status]
@@ -25,11 +26,12 @@ struct SettingsView: View {
 
     private var change: Change {
         Change(
-            update: updates.state, language: store.language, models: store.installed,
+            update: updates.state, language: store.language, models: store.installed, model: store.defaultModel,
             isDownloading: !store.downloads.isEmpty, isHistoryKept: history.isKept, permissions: permissions.statuses,
-            notices: [store.errorMessage, store.mismatch, shortcuts.problem, uninstall.problem])
+            notices: [store.errorMessage, store.mismatch, shortcuts.caption, uninstall.problem])
     }
 
+    private var isOnline: Bool { store.defaultModel?.isOnline == true }
     private var isNarrow: Bool { isPageNarrow ?? false }
     private var motion: Animation? { isMotionReduced ? nil : .smooth(duration: 0.35) }
 
@@ -52,17 +54,21 @@ struct SettingsView: View {
     private var tiles: some View {
         VStack(spacing: 12) {
             Tile { ModelPicker(store: store) }
+            if isOnline { Tile { WordsEditor(store: store) }.transition(.opacity) }
             let pair = isNarrow ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
             pair {
                 PictureTile(
-                    title: "Start and finish", caption: shortcuts.problem ?? "Click the keys to change them. Esc cancels.",
+                    title: "Start and finish", caption: shortcuts.caption,
                     isRow: isNarrow
                 ) {
                     ShortcutRecorder(store: shortcuts)
                 }
                 PictureTile(
-                    title: "Your voice stays on this Mac",
-                    caption: "Dito only goes online when you download a model or check for updates.", isRow: isNarrow
+                    title: isOnline ? "Your voice goes to Groq" : "Your voice stays on this Mac",
+                    caption: isOnline
+                        ? "Groq gets each recording when you finish or pause. Dito keeps no audio."
+                        : "Dito only goes online when you download a model or check for updates.",
+                    isRow: isNarrow
                 ) { MacPicture() }
             }
             .fixedSize(horizontal: false, vertical: true)

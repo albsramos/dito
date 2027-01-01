@@ -15,7 +15,7 @@ struct NotchTranscript: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.8)))
                 }
                 Spacer()
-                AccentPill(title: store.phase == .finishing ? "Finishing" : "Done", isBusy: store.phase == .finishing) { Task { await store.finish() } }
+                AccentPill(title: store.doneTitle, isBusy: store.phase == .finishing) { Task { await store.finish() } }
             }
         }
         .padding(.horizontal, 22)
@@ -23,8 +23,8 @@ struct NotchTranscript: View {
     }
 
     @ViewBuilder private var words: some View {
-        if store.transcript.isEmpty {
-            Text(store.phase == .paused ? "Paused" : "Listening")
+        if store.problem != nil || store.transcript.isEmpty {
+            Text(store.problem ?? (store.phase == .paused ? "Paused" : "Listening"))
                 .font(.system(size: 17))
                 .foregroundStyle(Theme.Notch.secondaryText)
                 .frame(height: 50)

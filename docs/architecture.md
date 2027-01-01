@@ -52,6 +52,19 @@ and `ModelStore.discard` removes it.
 The first load takes seconds, so `FluidModelManager.download` does it straight after the files arrive. FluidAudio counts the
 download as the first half of the work, so the manager turns its progress into `ModelDownload`: downloading, then preparing.
 
+### Groq
+
+The two Whisper models are the ones where `isOnline`, and they share a key. They count as installed once the key is in the Keychain, and
+`ModelStore.connect` checks a key before saving it. `SpeechRouter` sends a recording to `FluidSpeechService` or `GroqSpeechService`,
+and unloads the local model while Groq is in use.
+
+`Vocabulary` turns Your words into the prompt that teaches Whisper your spelling. For a faint noise Whisper may repeat the prompt
+back, so `GroqSpeechService.text` leaves out what it wasn't sure of.
+
+Groq's free plan counts requests, so there are no live words: `DictationStore` asks once at a pause and once at the end, and
+`GroqSpeechService` answers a repeated question from memory. If Groq fails, the dictation goes back to **paused** with a `problem`
+and keeps the recording, so the shortcut tries again.
+
 ## The wave
 
 `WaveMotion` works out how present and how loud the wave is, and `WaveThreads` draws it. The notch, the window, every
