@@ -156,24 +156,23 @@ struct DayLine: View {
             light: { DayLineMotion.value(at: $0, in: motion.lights) }
         )
         if let range, !isLive {
+            // Draw on the canvas itself. A masked layer drops plusLighter threads to a thin line.
+            let waveWidth = max(1, size.width - edge * 2)
+            let start = (Self.inset + shape.place(of: range.start) * max(0, size.width - Self.inset * 2) - edge) / waveWidth
+            let end = (Self.inset + shape.place(of: range.end) * max(0, size.width - Self.inset * 2) - edge) / waveWidth
+            let fade = 22 / waveWidth
+            let base = threads.light
+            func inside(_ u: Double) -> Double {
+                min(1, max(0, (u - (start - fade)) / fade), max(0, (end + fade - u) / fade))
+            }
             var muted = threads
             muted.isMuted = true
-            muted.strength = motion.presence * 0.42
+            muted.strength = motion.presence * 0.55
+            muted.light = { u in (base?(u) ?? 1) * (1 - inside(u)) }
             muted.draw(in: &context, time: motion.time)
-            context.blendMode = .normal
-            context.opacity = 1
-            let start = Self.inset + shape.place(of: range.start) * max(0, size.width - Self.inset * 2)
-            let end = Self.inset + shape.place(of: range.end) * max(0, size.width - Self.inset * 2)
-            // Colour first, then punch it to the lens. plusLighter on a fresh layer can otherwise wipe the threads.
-            context.drawLayer { layer in
-                layer.blendMode = .normal
-                threads.draw(in: &layer, time: motion.time)
-                layer.blendMode = .destinationIn
-                layer.opacity = 1
-                DayLineRangeMask.draw(in: &layer, size: size, start: start, end: end)
-            }
-            context.blendMode = .normal
-            context.opacity = 1
+            var lit = threads
+            lit.light = { u in (base?(u) ?? 1) * inside(u) }
+            lit.draw(in: &context, time: motion.time)
         } else {
             threads.draw(in: &context, time: motion.time)
         }

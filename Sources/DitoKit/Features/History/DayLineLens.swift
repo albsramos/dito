@@ -83,28 +83,3 @@ struct DayLineLens: View {
         return min(max(edge, half + 4), width - half - 4)
     }
 }
-
-/// Soft mask so colour stays inside the lens and fades out over a short stretch at each edge.
-enum DayLineRangeMask {
-    static func draw(in context: inout GraphicsContext, size: CGSize, start: Double, end: Double, fade: Double = 22) {
-        let width = max(size.width, 1)
-        func at(_ x: Double) -> Double { min(1, max(0, x / width)) }
-        var stops: [Gradient.Stop] = []
-        func add(_ opacity: Double, _ location: Double) {
-            let location = min(1, max(0, location))
-            if let last = stops.last, location <= last.location { return }
-            stops.append(.init(color: .white.opacity(opacity), location: location))
-        }
-        add(0, 0)
-        add(0, at(start - fade))
-        add(1, at(start))
-        add(1, at(end))
-        add(0, at(end + fade))
-        add(0, 1)
-        if stops.count < 2 { stops = [.init(color: .white, location: 0), .init(color: .white, location: 1)] }
-        context.fill(
-            Path(CGRect(origin: .zero, size: size)),
-            with: .linearGradient(
-                Gradient(stops: stops), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)))
-    }
-}

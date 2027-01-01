@@ -63,6 +63,7 @@ jobs:
             rm "${f%.png}.jpg"
           done
       - name: Film the History range
+        continue-on-error: true
         run: |
           defaults write -g AppleLanguages -array en-GB
           defaults write -g AppleLocale -string en_GB
