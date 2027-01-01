@@ -164,12 +164,16 @@ struct DayLine: View {
             context.opacity = 1
             let start = Self.inset + shape.place(of: range.start) * max(0, size.width - Self.inset * 2)
             let end = Self.inset + shape.place(of: range.end) * max(0, size.width - Self.inset * 2)
+            // Colour first, then punch it to the lens. plusLighter on a fresh layer can otherwise wipe the threads.
             context.drawLayer { layer in
+                layer.blendMode = .normal
                 threads.draw(in: &layer, time: motion.time)
                 layer.blendMode = .destinationIn
                 layer.opacity = 1
                 DayLineRangeMask.draw(in: &layer, size: size, start: start, end: end)
             }
+            context.blendMode = .normal
+            context.opacity = 1
         } else {
             threads.draw(in: &context, time: motion.time)
         }

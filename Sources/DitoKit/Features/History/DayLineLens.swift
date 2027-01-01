@@ -36,7 +36,10 @@ struct DayLineLens: View {
             .fill(fill)
             .background {
                 if !isTransparencyReduced {
-                    RoundedRectangle(cornerRadius: radius, style: .continuous).fill(.ultraThinMaterial)
+                    // Keep the frost light enough that the colour waves stay readable through it.
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(.ultraThinMaterial)
+                        .opacity(scheme == .light ? 0.35 : 0.22)
                 }
             }
             .overlay {
@@ -47,8 +50,8 @@ struct DayLineLens: View {
     }
 
     private var fill: Color {
-        if isTransparencyReduced { return scheme == .light ? Theme.Lens.fillOnLight : Theme.raised.opacity(0.55) }
-        return scheme == .light ? Theme.Lens.fillOnLight : Theme.Lens.fill
+        if isTransparencyReduced { return scheme == .light ? Theme.Lens.fillOnLight : Theme.raised.opacity(0.28) }
+        return scheme == .light ? Color.white.opacity(0.22) : Theme.Lens.fill
     }
 
     private var notch: some View {

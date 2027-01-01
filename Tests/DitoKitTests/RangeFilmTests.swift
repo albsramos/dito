@@ -30,12 +30,15 @@ struct RangeFilmTests {
             permissions: PermissionStore(manager: FakePermissions(statuses: [.accessibility: .allowed])),
             onCopy: { _ in })
         let size = CGSize(width: 1100, height: 720)
-        let window = makeWindow(view.background(Theme.background), size: size, scheme: .dark)
+        // CI Macs often reduce motion, which freezes the wave. The film should still show the live line.
+        let filmed = view.background(Theme.background).environment(\._accessibilityReduceMotion, false)
+        let window = makeWindow(filmed, size: size, scheme: .dark)
         try await Task.sleep(for: .milliseconds(700))
 
         var film = Film(window: window, folder: frames)
         try await film.hold(seconds: 1.6)
         try film.still(folder.appending(path: "history-range-before.png"))
+        let before = try Data(contentsOf: folder.appending(path: "history-range-before.png"))
 
         let line = dayLine(in: size)
         let start = CGPoint(x: line.x(12 + 40.0 / 60), y: line.midY)
@@ -43,6 +46,8 @@ struct RangeFilmTests {
         try await film.drag(from: start, to: end, seconds: 2.4, captureMid: folder.appending(path: "history-range-mid-drag.png"))
         try await film.hold(seconds: 1.2)
         try film.still(folder.appending(path: "history-range-settled.png"))
+        let settled = try Data(contentsOf: folder.appending(path: "history-range-settled.png"))
+        #expect(settled != before)
 
         let grown = CGPoint(x: line.x(16 + 40.0 / 60), y: line.midY)
         try await film.drag(from: end, to: grown, seconds: 1.4)
@@ -65,8 +70,11 @@ struct RangeFilmTests {
         try await film.hold(seconds: 1.0)
 
         try film.writeMovie(to: folder.appending(path: "history-range-flow.mp4"))
+        try? FileManager.default.removeItem(at: frames)
         window.orderOut(nil)
         #expect(film.frameCount > 200)
+        let after = try Data(contentsOf: folder.appending(path: "history-range-after-show-all.png"))
+        #expect(after != settled)
     }
 
     /// Eight notes across the day. 12:40–16:10 holds the three in the middle.
@@ -102,15 +110,24 @@ struct RangeFilmTests {
     }
 
     private func makeWindow(_ view: some View, size: CGSize, scheme: ColorScheme) -> NSWindow {
-        _ = NSApplication.shared
-        let window = NSWindow(
+        let app = NSApplication.shared
+        app.setActivationPolicy(.regular)
+        app.activate(ignoringOtherApps: true)
+        let window = KeyWindow(
             contentRect: CGRect(origin: .zero, size: size), styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
         window.contentView = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
-        window.orderFrontRegardless()
+        window.makeKeyAndOrderFront(nil)
+        window.makeFirstResponder(window.contentView)
         return window
     }
+}
+
+/// Borderless windows refuse to become key, and SwiftUI drags never start without that.
+private final class KeyWindow: NSWindow {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
 }
 
 private struct DayLinePlace {
@@ -217,13 +234,17 @@ private struct Film {
     }
 
     private func send(_ type: NSEvent.EventType, at point: CGPoint) {
-        let place = CGPoint(x: point.x, y: window.frame.height - point.y)
+        // Film points are top-left; AppKit wants them from the bottom of the content view.
+        let contentHeight = window.contentView?.bounds.height ?? window.frame.height
+        let place = CGPoint(x: point.x, y: contentHeight - point.y)
         guard let event = NSEvent.mouseEvent(
             with: type, location: place, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
             windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
             pressure: type == .leftMouseUp ? 0 : 1)
         else { return }
+        NSApp.sendEvent(event)
         window.sendEvent(event)
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.001))
     }
 
     private func pixelBuffer(from image: NSImage?) throws -> CVPixelBuffer {
