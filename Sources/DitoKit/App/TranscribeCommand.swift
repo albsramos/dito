@@ -8,19 +8,20 @@ public enum TranscribeCommand {
             arguments.firstIndex(of: flag).flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
         }
         guard let path = value(after: "--transcribe") else {
-            print("Usage: Dito --transcribe <audio file> [--model \(SpeechModel.allCases.map(\.rawValue).joined(separator: "|"))]")
+            let names = SpeechModel.allCases.map(\.rawValue) + Provider.allCases.flatMap(\.models).map(\.id)
+            print("Usage: Dito --transcribe <audio file> [--model \(names.joined(separator: "|"))]")
             return 2
         }
         let name = value(after: "--model") ?? SpeechModel.parakeetRedux.rawValue
-        guard let model = SpeechModel(rawValue: name) else {
+        guard let model = SpeechChoice(id: name) else {
             print("Unknown model: \(name)")
             return 2
         }
         do {
             let models = FluidModelManager()
-            if !models.isInstalled(model) { try await models.download(model) { _ in } }
+            if let local = model.local, !models.isInstalled(local) { try await models.download(local) { _ in } }
             let samples = try SampleConverter.samples(fromFile: URL(filePath: path))
-            let service = FluidSpeechService()
+            let service = SpeechRouter()
             print(try await service.transcribe(samples, with: model))
             return 0
         } catch {

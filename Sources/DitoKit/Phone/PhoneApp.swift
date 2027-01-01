@@ -66,7 +66,7 @@ public final class PhoneApp {
         do {
             try await transcriber.prepare(model)
         } catch is DamagedModel {
-            models.discard(model)
+            if let local = model.local { models.discard(local) }
         } catch {
             // The next dictation tries again and says what went wrong.
         }

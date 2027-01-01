@@ -5,6 +5,26 @@ public enum SpokenLanguage: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
     public var title: String { rawValue.capitalized }
 
+    /// How providers write it.
+    var code: String {
+        switch self {
+        case .english: "en"
+        case .portuguese: "pt"
+        case .spanish: "es"
+        case .french: "fr"
+        case .german: "de"
+        case .italian: "it"
+        case .dutch: "nl"
+        case .polish: "pl"
+        case .greek: "el"
+        case .arabic: "ar"
+        case .chinese: "zh"
+        case .japanese: "ja"
+        case .korean: "ko"
+        case .vietnamese: "vi"
+        }
+    }
+
     /// The Parakeet models know these.
     var isEuropean: Bool {
         switch self {
@@ -26,6 +46,7 @@ public enum SpeechModel: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
     public var title: String { facts.title }
     public var summary: String { facts.summary }
+    public var megabytes: Int { facts.megabytes }
     public var downloadSize: String { "About \(facts.megabytes) MB" }
 
     public var coverage: String {

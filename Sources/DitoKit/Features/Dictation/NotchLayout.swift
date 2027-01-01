@@ -11,8 +11,10 @@ struct NotchLayout: Equatable {
     /// Large enough for every step, so the window never clips the animation or its shadow.
     var windowSize: CGSize { CGSize(width: 640, height: notch.height + 236) }
 
-    func size(for phase: DictationPhase) -> CGSize {
+    /// `isOpen` keeps it large at the end, when there's something to read.
+    func size(for phase: DictationPhase, isOpen: Bool = false) -> CGSize {
         switch phase {
+        case .finished where isOpen: CGSize(width: 560, height: notch.height + 186)
         case .idle: hasNotch ? notch : CGSize(width: notch.width, height: 0)
         case .waking: CGSize(width: notch.width + 30, height: notch.height + 10)
         case .listening, .paused, .finishing: CGSize(width: 560, height: notch.height + 186)

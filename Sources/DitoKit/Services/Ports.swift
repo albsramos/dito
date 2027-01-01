@@ -5,20 +5,40 @@ import Foundation
 /// Turns 16 kHz mono samples into text.
 public protocol SpeechTranscribing: Sendable {
     /// Loads the model into memory. Never uses the network.
-    func prepare(_ model: SpeechModel) async throws
+    func prepare(_ model: SpeechChoice) async throws
     /// Forgets the previous recording.
     func beginRecording() async
     /// Transcribes everything recorded so far. Call it again as the recording grows.
-    func transcribe(_ samples: [Float], with model: SpeechModel) async throws -> String
+    /// Goes online only with a model that `isOnline`.
+    func transcribe(_ samples: [Float], with model: SpeechChoice) async throws -> String
 }
 
 public protocol SpeechModelManaging: Sendable {
     func isInstalled(_ model: SpeechModel) -> Bool
     func isSupported(_ model: SpeechModel) -> Bool
-    /// Goes online. Only this and `UpdateChecking` do.
+    /// Goes online. So do `ProviderManaging.connect`, `UpdateChecking`, and transcribing with an online model. Nothing else does.
     func download(_ model: SpeechModel, onProgress: @escaping @Sendable (ModelDownload) -> Void) async throws
     /// Does nothing if the model isn't there.
     func remove(_ model: SpeechModel) throws
+}
+
+/// The companies and servers you connected with your own keys.
+public protocol ProviderManaging: Sendable {
+    /// Your own server, if you added one.
+    var endpoint: CustomEndpoint? { get }
+    func isConnected(_ provider: Provider) -> Bool
+    /// Goes online to check the key, without any audio, then saves it. `endpoint` is only for a custom server.
+    func connect(_ provider: Provider, key: String, endpoint: CustomEndpoint?) async throws
+    /// Forgets the key. Does nothing if there is none.
+    func disconnect(_ provider: Provider) throws
+}
+
+/// For the iPhone, where every model runs on the phone.
+struct NoProviders: ProviderManaging {
+    var endpoint: CustomEndpoint? { nil }
+    func isConnected(_ provider: Provider) -> Bool { false }
+    func connect(_ provider: Provider, key: String, endpoint: CustomEndpoint?) async throws { throw CocoaError(.featureUnsupported) }
+    func disconnect(_ provider: Provider) throws {}
 }
 
 /// The model's files aren't the ones Dito knows, so it won't load them.

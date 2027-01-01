@@ -8,20 +8,28 @@ public actor FluidSpeechService: SpeechTranscribing {
 
     public init() {}
 
-    public func prepare(_ model: SpeechModel) async throws {
-        _ = try await engine(for: model)
+    public func prepare(_ model: SpeechChoice) async throws {
+        _ = try await engine(for: try Self.local(model))
     }
+
+    /// Gives back the memory. The next recording loads the model again.
+    func unload() { loaded = nil }
 
     public func beginRecording() async {
         await loaded?.engine.beginRecording()
     }
 
-    public func transcribe(_ samples: [Float], with model: SpeechModel) async throws -> String {
-        let engine = try await engine(for: model)
+    public func transcribe(_ samples: [Float], with model: SpeechChoice) async throws -> String {
+        let engine = try await engine(for: try Self.local(model))
         // Parakeet refuses clips under a third of a second, so very short ones get trailing silence.
         let missing = max(0, SampleConverter.sampleRate - samples.count)
         let padded = missing == 0 ? samples : samples + [Float](repeating: 0, count: missing)
         return try await engine.transcribe(padded).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static func local(_ choice: SpeechChoice) throws -> SpeechModel {
+        guard let model = choice.local else { throw CocoaError(.featureUnsupported) }
+        return model
     }
 
     private func engine(for model: SpeechModel) async throws -> any SpeechEngine {

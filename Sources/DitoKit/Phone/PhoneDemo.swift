@@ -47,9 +47,9 @@ private final class DemoRecorder: AudioRecording {
 }
 
 private struct DemoTranscriber: SpeechTranscribing {
-    func prepare(_ model: SpeechModel) async throws {}
+    func prepare(_ model: SpeechChoice) async throws {}
     func beginRecording() async {}
-    func transcribe(_ samples: [Float], with model: SpeechModel) async throws -> String {
+    func transcribe(_ samples: [Float], with model: SpeechChoice) async throws -> String {
         let words = "Hey, I'm on my way now. The meeting ran over, so let's push dinner to eight and I'll bring dessert on the way home."
             .split(separator: " ")
         return words.prefix(samples.count / 4000).joined(separator: " ")

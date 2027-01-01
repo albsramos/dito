@@ -13,12 +13,19 @@ public final class ShortcutStore {
     @ObservationIgnored public var register: ((Shortcut) -> Bool)?
     /// Lets go of the shortcut, so pressing it while recording a new one doesn't start a dictation.
     @ObservationIgnored public var unregister: (() -> Void)?
+    /// What else a shortcut needs before it works well.
+    @ObservationIgnored public var advice: ((Shortcut) -> String?)?
     @ObservationIgnored private let defaults: UserDefaults
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         shortcut = defaults.data(forKey: "shortcut")
             .flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) } ?? .optionSpace
+    }
+
+    /// What to say under the keys.
+    var caption: String {
+        problem ?? advice?(shortcut) ?? "Click the keys to change them. The fn key works too. Esc cancels."
     }
 
     public func activate() {

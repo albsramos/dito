@@ -8,17 +8,17 @@ struct ModelStoreTests {
         let store = ModelStore(manager: FakeModelManager(), defaults: defaults)
         #expect(!store.isReady)
         await store.download(.parakeetV2)
-        #expect(store.defaultModel == .parakeetV2)
+        #expect(store.defaultModel == .local(.parakeetV2))
         #expect(store.downloads.isEmpty)
     }
 
     @Test func downloadAndUseSwitchesOnlyOnceItWorked() async {
         let store = ModelStore(manager: FakeModelManager(installed: [.parakeetV2]), defaults: temporaryDefaults())
         await store.download(.parakeetUltra, isUsedAfter: true)
-        #expect(store.defaultModel == .parakeetUltra)
+        #expect(store.defaultModel == .local(.parakeetUltra))
         let failing = ModelStore(manager: FakeModelManager(installed: [.parakeetV2], isFailing: true), defaults: temporaryDefaults())
         await failing.download(.parakeetUltra, isUsedAfter: true)
-        #expect(failing.defaultModel == .parakeetV2)
+        #expect(failing.defaultModel == .local(.parakeetV2))
     }
 
     @Test func failedDownloadExplainsItself() async {
@@ -48,13 +48,28 @@ struct ModelStoreTests {
         let defaults = temporaryDefaults()
         defaults.set("v2", forKey: "defaultModel")
         let store = ModelStore(manager: FakeModelManager(installed: [.parakeetRedux]), defaults: defaults)
-        #expect(store.defaultModel == .parakeetRedux)
+        #expect(store.defaultModel == .local(.parakeetRedux))
     }
 
     @Test func theDefaultCannotBeRemoved() {
         let store = ModelStore(manager: FakeModelManager(installed: [.parakeetV2]), defaults: temporaryDefaults())
         store.remove(.parakeetV2)
         #expect(store.installed == [.parakeetV2])
+    }
+
+    @Test func remembersYourWords() {
+        let defaults = temporaryDefaults()
+        ModelStore(manager: FakeModelManager(), defaults: defaults).setWords("useEffect, pgx")
+        #expect(ModelStore(manager: FakeModelManager(), defaults: defaults).words == "useEffect, pgx")
+    }
+
+    @Test func aCancelledDownloadIsForgotten() async throws {
+        let store = ModelStore(manager: FakeModelManager(duration: .seconds(30)), defaults: temporaryDefaults())
+        let download = Task { await store.download(.parakeetV2) }
+        try await eventually { store.downloads[.parakeetV2] != nil }
+        store.cancelDownload(.parakeetV2)
+        await download.value
+        #expect(store.downloads.isEmpty && !store.isReady && store.errorMessage == nil)
     }
 
     @Test func downloadNeverGoesBackwards() {

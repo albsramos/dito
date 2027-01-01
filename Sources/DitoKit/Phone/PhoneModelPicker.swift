@@ -1,8 +1,9 @@
+#if os(iOS)
 import SwiftUI
 
 /// Your language and speech model. One line that opens into a list that scrolls, so it works for three models or twenty.
 /// Picking a model you have switches at once. The others offer a download first.
-struct ModelPicker: View {
+struct PhoneModelPicker: View {
     let store: ModelStore
     @State private var isOpen: Bool
     @State private var candidate: SpeechModel?
@@ -45,7 +46,7 @@ struct ModelPicker: View {
                     Text(store.defaultModel?.title ?? "None yet")
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(Theme.text)
-                    if let model = store.defaultModel {
+                    if let model = store.defaultModel?.local {
                         Text(model.summary).font(.system(size: 13)).foregroundStyle(Theme.secondaryText)
                     }
                 }
@@ -84,7 +85,7 @@ struct ModelPicker: View {
 
     private func pick(_ model: SpeechModel) {
         if store.installed.contains(model) {
-            store.makeDefault(model)
+            store.use(.local(model))
             candidate = nil
         } else {
             candidate = candidate == model ? nil : model
@@ -124,7 +125,7 @@ private struct ModelRow: View {
     @State private var isHovered = false
 
     private var isInstalled: Bool { store.installed.contains(model) }
-    private var isUsed: Bool { store.defaultModel == model }
+    private var isUsed: Bool { store.defaultModel == .local(model) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -182,3 +183,4 @@ private struct DownloadLine: View {
         }
     }
 }
+#endif

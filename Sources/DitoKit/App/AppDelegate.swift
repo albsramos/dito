@@ -5,10 +5,10 @@ import SwiftUI
 /// Wires everything together. Nothing else creates services or stores.
 @MainActor
 public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
-    private let transcriber = FluidSpeechService()
+    private let transcriber = SpeechRouter()
     private let inserter = TextInserter()
     private let history = HistoryStore()
-    private let models = ModelStore(manager: FluidModelManager())
+    private let models = ModelStore(manager: FluidModelManager(), providers: ProviderManager(keys: ProviderKeychain()))
     private let shortcuts = ShortcutStore()
     private let updates = UpdateStore(checker: GitHubReleases(), current: AppDelegate.version)
     private let permissions = PermissionStore(manager: SystemPermissions())
@@ -21,6 +21,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     private var window: NSWindow?
     private var statusItem: NSStatusItem?
     private var talkKey: HotKey?
+    private var globeKey: GlobeKey?
     private var cancelKey: HotKey?
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
@@ -28,9 +29,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         notch = NotchWindow(store: dictation)
         dictation.onPhaseChange = { [weak self] in self?.phaseChanged(to: $0) }
         dictation.onSetupNeeded = { [weak self] in self?.showWindow() }
-        dictation.onMicrophoneNeeded = { [weak self] in self?.showSettings() }
+        dictation.onMicrophoneNeeded = { [weak self] in self?.show(.privacy) }
         shortcuts.unregister = { [weak self] in self?.releaseTalkKey() }
         shortcuts.register = { [weak self] in self?.claimTalkKey($0) ?? false }
+        shortcuts.advice = GlobeKey.advice
         shortcuts.activate()
         uninstall.onFinish = { [weak self] in self?.quitForGood(isInTrash: $0) }
         statusItem = makeStatusItem()
@@ -56,6 +58,18 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     public func windowWillClose(_ notification: Notification) {
         if dictation.isInWindow, dictation.phase.isActive { Task { await dictation.finish() } }
         NSApp.setActivationPolicy(.accessory)
+        // Its views and pictures take more memory than the rest of Dito, so the next one is made fresh.
+        // Once it has finished closing, because AppKit still uses it until then.
+        Task { [weak self] in self?.releaseWindow() }
+    }
+
+    private func releaseWindow() {
+        // It may have been opened again in the meantime.
+        guard let window, !window.isVisible, !window.isMiniaturized else { return }
+        // Frees the name that remembers its place, for the next window.
+        window.setFrameAutosaveName("")
+        window.contentView = nil
+        self.window = nil
     }
 
     private func phaseChanged(to phase: DictationPhase) {
@@ -71,6 +85,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
 
     private func claimTalkKey(_ shortcut: Shortcut) -> Bool {
         releaseTalkKey()
+        if shortcut == .globe {
+            globeKey = GlobeKey { [weak self] in self?.talk() }
+            return true
+        }
         talkKey = HotKey(shortcut) { [weak self] in self?.talk() }
         return talkKey != nil
     }
@@ -78,6 +96,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     private func releaseTalkKey() {
         talkKey?.unregister()
         talkKey = nil
+        globeKey?.unregister()
+        globeKey = nil
     }
 
     @objc private func talk() { Task { await dictation.toggle() } }
@@ -92,17 +112,22 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         showWindow()
     }
 
+    private func show(_ settings: MainViewState.SettingsPage) {
+        mainState.open(settings)
+        showWindow()
+    }
+
     @objc private func checkForUpdates() {
-        showSettings()
+        show(.general)
         Task { await updates.check() }
     }
 
-    private func prepare(_ model: SpeechModel) async {
+    private func prepare(_ model: SpeechChoice) async {
         do {
             try await transcriber.prepare(model)
         } catch is DamagedModel {
-            models.discard(model)
-            showSettings()
+            if let local = model.local { models.discard(local) }
+            show(.models)
         } catch {
             // The next dictation tries again and says what went wrong.
         }

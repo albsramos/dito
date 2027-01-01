@@ -15,10 +15,15 @@ public final class DictationStore {
         }
     }
 
-    public private(set) var phase: DictationPhase = .idle {
+    public internal(set) var phase: DictationPhase = .idle {
         didSet { if phase != oldValue { onPhaseChange?(phase) } }
     }
-    public private(set) var transcript = ""
+    public internal(set) var transcript = ""
+    /// Why an online model didn't answer. The recording is still here, so you can try again.
+    public internal(set) var problem: String?
+    /// The model on this Mac that took over from a provider, for this dictation only.
+    public internal(set) var helper: SpeechModel?
+    var doneTitle: String { phase == .finishing ? "Finishing" : problem == nil ? "Done" : "Try again" }
     /// Started from Dito's own window, where there's nothing to type into. The words only go to history, and the notch
     /// stays closed.
     public private(set) var isInWindow = false
@@ -29,14 +34,18 @@ public final class DictationStore {
     /// Called when macOS doesn't let Dito hear you. Settings has the button that fixes it.
     @ObservationIgnored public var onMicrophoneNeeded: (() -> Void)?
 
-    @ObservationIgnored private let recorder: any AudioRecording
-    @ObservationIgnored private let transcriber: any SpeechTranscribing
+    @ObservationIgnored let recorder: any AudioRecording
+    @ObservationIgnored let transcriber: any SpeechTranscribing
     @ObservationIgnored private let inserter: any TextInserting
-    @ObservationIgnored private let models: ModelStore
+    @ObservationIgnored let models: ModelStore
     @ObservationIgnored private let history: HistoryStore
     @ObservationIgnored private let timing: Timing
     /// Goes up with every start and cancel, so work from an older dictation can tell it's stale.
-    @ObservationIgnored private var session = 0
+    @ObservationIgnored var session = 0
+    /// Goes up each time you carry on after a pause, for the same reason.
+    @ObservationIgnored var look = 0
+    /// What an online model is being asked during a pause.
+    @ObservationIgnored var asking: Task<Void, Never>?
 
     public init(
         recorder: any AudioRecording, transcriber: any SpeechTranscribing, inserter: any TextInserting,
@@ -81,6 +90,7 @@ public final class DictationStore {
         guard current == session else { return }
 
         transcript = ""
+        forgetAnswers()
         do {
             try recorder.start()
         } catch {
@@ -96,15 +106,23 @@ public final class DictationStore {
     public func finish() async {
         guard phase.isActive, let model = models.defaultModel else { return }
         let current = session
-        let samples = recorder.stop()
+        // A connection fails more often than a model on this device, so keep the recording until the words are here.
+        if model.isOnline { recorder.pause() }
+        let samples = model.isOnline ? recorder.samples() : recorder.stop()
+        (problem, helper) = (nil, nil)
         phase = .finishing
 
         let text: String
         do {
-            text = try await transcriber.transcribe(samples, with: model)
+            text = try await words(in: samples, with: model) { current == self.session }
         } catch {
             guard current == session else { return }
-            if error is DamagedModel { models.discard(model) }
+            if model.isOnline {
+                problem = error.localizedDescription
+                phase = .paused
+                return
+            }
+            if error is DamagedModel, let local = model.local { models.discard(local) }
             // Better to keep the live text than to lose what was said.
             guard !transcript.isEmpty else {
                 await show(.failed(message: "Couldn't transcribe that"), in: current)
@@ -113,6 +131,7 @@ public final class DictationStore {
             text = transcript
         }
         guard current == session else { return }
+        if model.isOnline { _ = recorder.stop() }
         guard !text.isEmpty else {
             await show(.failed(message: "Didn't hear anything"), in: current)
             return
@@ -121,7 +140,8 @@ public final class DictationStore {
         transcript = text
         history.add(text, voice: VoiceShape.measure(samples, rate: SampleConverter.sampleRate))
         let isCopied = isInWindow ? copyIfNotKept(text) : await inserter.insert(text) == .copied
-        await show(.finished(message: isCopied ? Self.copied : "Dito."), in: current)
+        // Longer with a helper, because then the words are shown too.
+        await show(.finished(message: isCopied ? Self.copied : "Dito."), in: current, isLong: helper != nil && !isInWindow)
     }
 
     /// Turns the mic off but keeps the notch open. The last words still arrive.
@@ -129,17 +149,20 @@ public final class DictationStore {
         guard phase == .listening else { return }
         recorder.pause()
         phase = .paused
+        if let model = models.defaultModel, model.isOnline { Task { await catchUp(with: model) } }
     }
 
     public func resume() {
         guard phase == .paused else { return }
         do {
             try recorder.resume()
+            forgetAnswers()
             phase = .listening
         } catch {
-            let place = history.isKept ? "Saved to history" : "Words copied"
-            let message = transcript.isEmpty ? "Microphone lost" : "Microphone lost. \(place)"
             Task {
+                guard await hasLastWords() else { return }
+                let place = history.isKept ? "Saved to history" : "Words copied"
+                let message = transcript.isEmpty ? "Microphone lost" : "Microphone lost. \(place)"
                 _ = await close()
                 // Unless another dictation has started in the meantime.
                 if phase == .idle { await show(.failed(message: message), in: session) }
@@ -152,6 +175,7 @@ public final class DictationStore {
     /// Closes a paused dictation without typing it. The words go to history, so a stray click loses nothing.
     /// With history off, they go to the clipboard.
     public func putAway() async {
+        guard await hasLastWords() else { return }
         let isCopied = await close()
         if isCopied, phase == .idle { await show(.finished(message: Self.copied), in: session) }
     }
@@ -165,7 +189,8 @@ public final class DictationStore {
         session += 1
         let samples = recorder.stop()
         phase = .idle
-        let final = (try? await transcriber.transcribe(samples, with: model)) ?? ""
+        // An online model has just been asked, in `hasLastWords`.
+        let final = model.isOnline ? live : (try? await transcriber.transcribe(samples, with: model)) ?? ""
         let text = final.isEmpty ? live : final
         guard !text.isEmpty else { return false }
         history.add(text, voice: VoiceShape.measure(samples, rate: SampleConverter.sampleRate))
@@ -184,11 +209,14 @@ public final class DictationStore {
         session += 1
         _ = recorder.stop()
         transcript = ""
+        (problem, helper) = (nil, nil)
         phase = .idle
     }
 
-    private func previews(with model: SpeechModel, in current: Int) async {
+    private func previews(with model: SpeechChoice, in current: Int) async {
         await transcriber.beginRecording()
+        // Every look at the words would be another request.
+        guard !model.isOnline else { return }
         var transcribed = 0
         // Keeps going while paused, to catch up with the last words.
         while current == session, phase.isActive {
@@ -203,9 +231,9 @@ public final class DictationStore {
         }
     }
 
-    private func show(_ message: DictationPhase, in current: Int) async {
+    private func show(_ message: DictationPhase, in current: Int, isLong: Bool = false) async {
         phase = message
-        try? await Task.sleep(for: timing.message)
+        try? await Task.sleep(for: isLong ? timing.message * 3 : timing.message)
         if current == session, phase == message { phase = .idle }
     }
 }

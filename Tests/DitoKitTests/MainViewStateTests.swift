@@ -13,6 +13,15 @@ struct MainViewStateTests {
         #expect(!state.isSearchAsked)
     }
 
+    @Test func theAppearanceCanFollowTheMacAgain() {
+        let defaults = temporaryDefaults()
+        let state = MainViewState(defaults: defaults)
+        state.choose(.dark)
+        #expect(MainViewState(defaults: defaults).chosenScheme == .dark)
+        state.choose(nil)
+        #expect(state.chosenScheme == nil && MainViewState(defaults: defaults).chosenScheme == nil)
+    }
+
     @Test func theSidePanelKeepsItsWidth() {
         let defaults = temporaryDefaults()
         let state = MainViewState(defaults: defaults)

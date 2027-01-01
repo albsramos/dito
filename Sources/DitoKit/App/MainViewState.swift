@@ -7,6 +7,11 @@ import SwiftUI
 @Observable
 final class MainViewState {
     enum Page { case history, settings }
+    enum SettingsPage: String, CaseIterable, Identifiable {
+        case models, shortcut, words, privacy, general
+        var id: String { rawValue }
+    }
+    var settingsPage = SettingsPage.models
     var page = Page.history { didSet { if page == .settings { isSearchAsked = false } } }
     /// History opens with the search ready to type in.
     private(set) var isSearchAsked = false
@@ -36,8 +41,15 @@ final class MainViewState {
         page = .history
     }
 
-    func choose(_ scheme: ColorScheme) {
+    func open(_ settings: SettingsPage) {
+        settingsPage = settings
+        page = .settings
+    }
+
+    /// Nil follows the Mac.
+    func choose(_ scheme: ColorScheme?) {
         chosenScheme = scheme
+        guard let scheme else { return defaults.removeObject(forKey: "appearance") }
         defaults.set(scheme == .dark ? "dark" : "light", forKey: "appearance")
     }
 

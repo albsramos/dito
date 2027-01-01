@@ -18,12 +18,34 @@ enum Theme {
     /// Notes and settings grow to this width, then stay in the middle of a wider window.
     static let columnWidth = 1080.0
 
+    /// Settings that are only a line or two look lost any wider.
+    static let pageWidth = 680.0
+
     /// The wave's threads on a white window, deep enough to see.
     static let waveOnLight: [Color] = [0xF2542D, 0xF0A020, 0x1E9BD7, 0xE8577A, 0x7A6BD8].map { Color(hex: $0) }
 
     /// The same threads once a range is picked: grey, so the stretch inside the lens keeps the colour.
     static let waveMutedOnLight: [Color] = [0x8E8E93, 0xA1A1A6, 0x7C7C82, 0x98989E, 0x86868C].map { Color(hex: $0) }
     static let waveMutedOnDark: [Color] = [0x8A8A8A, 0x9A9A9A, 0x747474, 0x909090, 0x7E7E7E].map { Color(hex: $0) }
+
+    /// Where your voice goes: green if it stays on this Mac, amber if it leaves.
+    enum Place {
+        static let stays = dynamic(light: 0x11693F, dark: 0x6EE7A8)
+        static let staysFill = dynamic(light: 0xE4F6EC, dark: 0x14291F)
+        static let staysBorder = dynamic(light: 0xB5E3C9, dark: 0x1F4A35)
+        static let leaves = dynamic(light: 0x855000, dark: 0xFFC56B)
+        static let leavesFill = dynamic(light: 0xFDF1DC, dark: 0x2B2113)
+        static let leavesBorder = dynamic(light: 0xF1D6A4, dark: 0x4A3719)
+    }
+
+    /// The providers' own colours, only for their marks.
+    enum Brand {
+        static let groq = Color(hex: 0xF55036)
+        static let deepgram = Color(hex: 0x13EF93)
+        static let elevenLabs = Color(hex: 0xEDEDED)
+        static let onDark = Color.white
+        static let onLight = Color(hex: 0x0A0A0A)
+    }
 
     /// The frosted lens over a selected stretch of the day line.
     enum Lens {

@@ -22,7 +22,7 @@ struct PhoneSettings: View {
 
     private var sections: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ModelPicker(store: app.models)
+            PhoneModelPicker(store: app.models)
 
             title("Microphone")
             microphoneRow
