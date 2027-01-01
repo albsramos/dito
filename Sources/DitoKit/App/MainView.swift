@@ -24,6 +24,8 @@ struct MainView: View {
                     Theme.rule.frame(width: 1)
                     page.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                // The window's width, even if the page would like more before the side panel folds.
+                .frame(minWidth: 0, maxWidth: .infinity)
                 .onGeometryChange(for: Bool.self) { $0.size.width < 600 } action: { isSmallNow in
                     withAnimation(isSmall == nil || isMotionReduced ? nil : .smooth(duration: 0.3)) { isSmall = isSmallNow }
                 }

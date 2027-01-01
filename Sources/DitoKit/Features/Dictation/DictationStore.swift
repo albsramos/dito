@@ -159,9 +159,10 @@ public final class DictationStore {
             forgetAnswers()
             phase = .listening
         } catch {
-            let place = history.isKept ? "Saved to history" : "Words copied"
-            let message = transcript.isEmpty ? "Microphone lost" : "Microphone lost. \(place)"
             Task {
+                guard await hasLastWords() else { return }
+                let place = history.isKept ? "Saved to history" : "Words copied"
+                let message = transcript.isEmpty ? "Microphone lost" : "Microphone lost. \(place)"
                 _ = await close()
                 // Unless another dictation has started in the meantime.
                 if phase == .idle { await show(.failed(message: message), in: session) }
@@ -174,13 +175,7 @@ public final class DictationStore {
     /// Closes a paused dictation without typing it. The words go to history, so a stray click loses nothing.
     /// With history off, they go to the clipboard.
     public func putAway() async {
-        // Once a model on this Mac has taken over, the words are already here.
-        if let model = models.defaultModel, model.isOnline, helper == nil || problem != nil {
-            let pause = look
-            await catchUp(with: model)
-            // Without an answer the notch stays open, so the recording isn't lost.
-            guard problem == nil, pause == look else { return }
-        }
+        guard await hasLastWords() else { return }
         let isCopied = await close()
         if isCopied, phase == .idle { await show(.finished(message: Self.copied), in: session) }
     }
@@ -194,7 +189,7 @@ public final class DictationStore {
         session += 1
         let samples = recorder.stop()
         phase = .idle
-        // An online model has just been asked, in `putAway`.
+        // An online model has just been asked, in `hasLastWords`.
         let final = model.isOnline ? live : (try? await transcriber.transcribe(samples, with: model)) ?? ""
         let text = final.isEmpty ? live : final
         guard !text.isEmpty else { return false }

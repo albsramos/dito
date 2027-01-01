@@ -71,7 +71,7 @@ struct ConnectSheet: View {
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .accessibilityAddTraits(.isHeader)
-                Text(provider == .custom ? "Any server that answers like OpenAI's." : "Paste your own \(provider.title) key.")
+                Text(caption)
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.secondaryText)
             }
@@ -129,6 +129,11 @@ struct ConnectSheet: View {
         .background(Theme.Place.staysFill, in: .rect(cornerRadius: 10))
         .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.Place.staysBorder) }
         .accessibilityElement(children: .combine)
+    }
+
+    private var caption: String {
+        if isConnected { return "Pick the model to use." }
+        return provider == .custom ? "Any server that answers like OpenAI's." : "Paste your own \(provider.title) key."
     }
 
     private var promise: String { "Keys are saved in your macOS Keychain. Your recordings go only to \(provider.name)." }

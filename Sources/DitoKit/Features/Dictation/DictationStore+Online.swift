@@ -47,6 +47,15 @@ extension DictationStore {
         if asking == task { asking = nil }
     }
 
+    /// Before closing a paused dictation. Without an answer the notch stays open, so the recording isn't lost.
+    func hasLastWords() async -> Bool {
+        // Once a model on this Mac has taken over, the words are already here.
+        guard let model = models.defaultModel, model.isOnline, helper == nil || problem != nil else { return true }
+        let pause = look
+        await catchUp(with: model)
+        return problem == nil && pause == look
+    }
+
     /// Carrying on makes the answer about an earlier pause too old.
     func forgetAnswers() {
         look += 1

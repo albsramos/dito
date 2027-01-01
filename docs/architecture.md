@@ -52,18 +52,24 @@ and `ModelStore.discard` removes it.
 The first load takes seconds, so `FluidModelManager.download` does it straight after the files arrive. FluidAudio counts the
 download as the first half of the work, so the manager turns its progress into `ModelDownload`: downloading, then preparing.
 
-### Groq
+### Online providers
 
-The two Whisper models are the ones where `isOnline`, and they share a key. They count as installed once the key is in the Keychain, and
-`ModelStore.connect` checks a key before saving it. `SpeechRouter` sends a recording to `FluidSpeechService` or `GroqSpeechService`,
-and unloads the local model while Groq is in use.
+`SpeechModel` is a model on this device, `OnlineModel` one at a `Provider`, and `SpeechChoice` either of them. `SpeechRouter` sends a
+recording to `FluidSpeechService` or `OnlineSpeechService`, and unloads the local model while a provider does the work.
 
-`Vocabulary` turns Your words into the prompt that teaches Whisper your spelling. For a faint noise Whisper may repeat the prompt
-back, so `GroqSpeechService.text` leaves out what it wasn't sure of.
+`OnlineSpeechService` does what all providers share: cutting long recordings, leaving out silence, trying a hiccup once more, and naming
+what went wrong. A `ProviderAPI` only says how to ask and how to read the answer. To add a provider, give `Provider` a case with its models,
+write its `ProviderAPI`, and draw its `ProviderMark`. If it speaks OpenAI's language, `OpenAIStyleAPI` already does the middle part.
 
-Groq's free plan counts requests, so there are no live words: `DictationStore` asks once at a pause and once at the end, and
-`GroqSpeechService` answers a repeated question from memory. If Groq fails, the dictation goes back to **paused** with a `problem`
-and keeps the recording, so the shortcut tries again.
+- `ProviderManager` checks a key before saving it, without sending audio. A key that may only transcribe can't answer the check, and that's fine.
+- Connecting doesn't change the model in use, and Dito never picks a provider by itself: your voice only goes online if you say so.
+- `Vocabulary` is Your words. Each provider takes them differently. For a faint noise Whisper may repeat them back, so `OpenAIStyleAPI` leaves
+  out what Whisper wasn't sure of.
+- There are no live words, because every look would be another request. `DictationStore` asks once at a pause and once at the end, and
+  `OnlineSpeechService` answers a repeated question from memory.
+- If a provider fails, the dictation goes back to **paused** with a `problem` and keeps the recording, so the shortcut tries again. With
+  `ModelStore.fallback`, a model on this Mac finishes instead, and is the store's `helper` for that dictation.
+  This is in `DictationStore+Online.swift`.
 
 ## The wave
 
@@ -77,11 +83,12 @@ Show all or Escape clears it. Clicking a swell still picks that note. The line r
 while you use another app.
 
 `WindowGlass` lets a little of the desktop through. On a wide window the day's line uses all of it, while notes and
-settings stop at `Theme.columnWidth` and stay in the middle. Under 600 points the side panel folds to its icons.
+models stop at `Theme.columnWidth`, other settings at `Theme.pageWidth`, and stay in the middle. Under 600 points the side panel folds to its icons.
 
 Notes blur and fade as they slide under the line, which is `ScrollEdge`.
 
-In Settings, `SettingsView.Change` lists what can make a tile taller. Add to it when a tile can grow, or the tiles below jump.
+Settings replaces the side panel's pages with its own, one `MainViewState.SettingsPage` at a time. `ModelsPage.Change` and
+`GeneralPage.Change` list what can make a tile taller. Add to them when a tile can grow, or the tiles below jump.
 
 The window's Talk button starts a dictation with `isInWindow`. Its words only go to history, because there's nothing to type into,
 and the notch stays closed while the day's line becomes the live wave. Leaving the page or closing the window finishes it,

@@ -193,8 +193,8 @@ struct DictationStoreTests {
         try await eventually { !store.transcript.isEmpty }
         store.pause()
         store.resume()
-        try await eventually { phases.last == .idle }
-        #expect(phases.contains(.failed(message: "Microphone lost. Saved to history")))
+        // The notch closes before the last words are in, and then says what happened.
+        try await eventually { phases.contains(.failed(message: "Microphone lost. Saved to history")) }
         #expect(history.items.map(\.text) == ["hello there"])
     }
 }

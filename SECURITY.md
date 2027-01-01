@@ -5,7 +5,8 @@ What Dito can reach, what it keeps, and what protects it. Written for anyone dec
 ## In short
 
 - Speech is turned into text on the Mac. Audio is held in memory while you dictate and is never saved or sent.
-- The exception is Whisper at Groq, which is off until you add your own key. Then each recording is sent to Groq.
+- The exception is an online provider, which is off until you connect it with your own key and pick one of its models. Then each
+  recording is sent to that provider, and only there. What it does with the recording is up to its terms and your account there.
 - There are no accounts, analytics, crash reports or background connections.
 - Each note in history also keeps at most 24 loudness numbers, to draw its small wave. Nobody can hear anything in them.
 - History is optional. It can be turned off, deleted after a set time, or deleted all at once.
@@ -26,18 +27,22 @@ pressed in between. It never learns which. The code is in `Services/GlobeKey.swi
 
 ## Connections
 
-Dito connects only after you press a button, or when you dictate with Groq:
+Dito connects only after you press a button, or when you dictate with an online provider:
 
 | When | Where | What is sent |
 |---|---|---|
 | Download a speech model | `huggingface.co` and its download servers (`hf.co`) | A normal file request |
-| Add a Groq key | `api.groq.com` | The key |
-| Finish or pause a dictation, with Groq in use | `api.groq.com` | The recording, the key, and the list in Your words |
+| Connect a provider | That provider | The key, but no audio |
+| Finish or pause a dictation, with a provider in use | That provider | The recording, the key, and the list in Your words |
 | Check for updates | `api.github.com` | A normal request for the latest version number |
+
+The providers are at `api.groq.com`, `api.openai.com`, `api.deepgram.com` and `api.elevenlabs.io`, or at the address you enter for your
+own server. That address has to use https, except on this Mac or for a name that ends in `.local`. Dito doesn't follow a provider to another
+address, so nothing is passed on. If you let a model on this Mac finish what a provider couldn't, that happens without a connection.
 
 Pressing Download on an update opens `github.com` in your browser. As with any request, these sites see your IP address.
 A network that blocks them only stops downloads and update checks. Dictation works offline,
-except with Groq.
+except with an online provider.
 
 ## What's kept on the Mac
 
@@ -45,10 +50,11 @@ except with Groq.
 |---|---|
 | History, as readable text that only your user account can open | `~/Library/Application Support/Dito` |
 | Speech models | `~/Library/Application Support/FluidAudio/Models` |
-| Groq key, if you add one | The Keychain, as "Dito: Groq API key" |
+| Providers' keys, if you add any | The Keychain, such as "Dito: Groq API key" |
+| The address of your own server, if you add one | With the settings |
 | Settings | `~/Library/Preferences/com.albsramos.dito.plist` |
 
-History isn't encrypted by Dito, so use FileVault. **Settings → Uninstall** deletes all of this and the app.
+History isn't encrypted by Dito, so use FileVault. **Settings → General → Uninstall** deletes all of this and the app.
 
 To paste, Dito puts the words on the clipboard for under a second, then puts back what was there. It marks them as temporary and
 keeps them off your other devices. Another app that watches the clipboard could still see them.

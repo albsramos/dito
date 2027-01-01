@@ -71,6 +71,20 @@ struct OnlineDictationTests {
         #expect(history.items.map(\.text) == ["hello there"])
     }
 
+    @Test func losingTheMicLosesNothing() async throws {
+        recorder.isResumeFailing = true
+        await transcriber.set(.failure(OnlineProblem.unreachable(.groq)))
+        await store.start()
+        store.pause()
+        store.resume()
+        try await eventually { store.problem != nil }
+        #expect(store.phase == .paused && !recorder.isStopped)
+        await transcriber.set(.success("hello there"))
+        store.resume()
+        try await eventually { !history.items.isEmpty }
+        #expect(history.items.map(\.text) == ["hello there"])
+    }
+
     @Test func cancelForgetsTheProblem() async {
         await transcriber.set(.failure(OnlineProblem.limitReached(.groq)))
         await store.start()
