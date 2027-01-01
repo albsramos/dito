@@ -75,7 +75,6 @@ extension SpeechModel {
         case .parakeetUnified: .parakeetUnified
         case .phonon2: .phonon2
         case .cohereNano: .cohereTranscribe2NanoCoreml
-        case .groqTurbo, .groqWhisper: preconditionFailure("Whisper runs at Groq and has no files here")
         }
     }
 
@@ -99,7 +98,6 @@ extension SpeechModel {
         case .phonon2: try await ParakeetEngine(folder: folder, version: .phonon2)
         case .parakeetUnified: try await UnifiedEngine(folder: folder)
         case .cohereNano: try await CohereEngine(folder: folder)
-        case .groqTurbo, .groqWhisper: throw CocoaError(.featureUnsupported)
         }
     }
 }

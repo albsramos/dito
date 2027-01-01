@@ -85,6 +85,22 @@ struct OutlineButtonStyle: ButtonStyle {
     }
 }
 
+/// As wide as its tile, for choices that are equally good.
+struct WideButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 14, weight: .medium))
+            .foregroundStyle(Theme.text.opacity(isEnabled ? 1 : 0.5))
+            .frame(maxWidth: .infinity)
+            .frame(height: 40)
+            .background(configuration.isPressed ? Theme.hover : Theme.background, in: .rect(cornerRadius: 8))
+            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.border) }
+            .contentShape(.rect)
+    }
+}
+
 struct PrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 

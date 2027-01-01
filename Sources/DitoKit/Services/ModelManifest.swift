@@ -15,7 +15,6 @@ extension SpeechModel {
         case .parakeetUnified: .parakeetUnified
         case .phonon2: .phonon2
         case .cohereNano: .cohereNano
-        case .groqTurbo, .groqWhisper: preconditionFailure("Whisper runs at Groq and has no files here")
         }
     }
 }

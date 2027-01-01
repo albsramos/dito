@@ -1,21 +1,19 @@
+#if os(macOS)
 import SwiftUI
 
-/// The names and terms Whisper should know how to spell.
+/// The names and terms an online model should know how to spell.
 struct WordsEditor: View {
     let store: ModelStore
     @FocusState private var isFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Your words").font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.text)
-                Text(caption).font(.system(size: 13)).foregroundStyle(Theme.secondaryText)
-            }
+            Text("Put commas between them, or each on its own line.").font(.system(size: 13)).foregroundStyle(Theme.secondaryText)
             TextField(
                 "Your words", text: Binding(get: { store.words }, set: store.setWords),
                 prompt: Text("useEffect, FastAPI, Kubernetes").foregroundStyle(Theme.secondaryText), axis: .vertical
             )
-            .lineLimit(5, reservesSpace: true)
+            .lineLimit(7, reservesSpace: true)
             .textFieldStyle(.plain)
             .font(.system(size: 13))
             .foregroundStyle(Theme.text)
@@ -24,13 +22,20 @@ struct WordsEditor: View {
             .padding(.vertical, 9)
             .background(Theme.raised, in: .rect(cornerRadius: 8))
             .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(isFocused ? Theme.secondaryText : Theme.border) }
+            Text(caption).font(.system(size: 13)).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
         }
     }
 
+    /// Who gets the words, and how many of them.
     private var caption: String {
+        guard let provider = store.defaultModel?.provider else {
+            return "Only online models use these. The models on this Mac can't learn new words yet."
+        }
         let list = Vocabulary(store.words)
-        return list.used.count == list.words.count
-            ? "Names and terms to spell your way, with commas between them. Sent to Groq with each recording."
-            : "Whisper has room for the first \(list.used.count) of your \(list.words.count) words."
+        let room = list.used.count == list.words.count
+            ? "Sent to \(provider.name) with each recording."
+            : "There's room for the first \(list.used.count) of your \(list.words.count) words. They're sent to \(provider.name) with each recording."
+        return provider == .elevenLabs && !list.words.isEmpty ? "\(room) ElevenLabs charges extra for them." : room
     }
 }
+#endif

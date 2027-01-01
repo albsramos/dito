@@ -1,8 +1,9 @@
+#if os(iOS)
 import SwiftUI
 
 /// Your language and speech model. One line that opens into a list that scrolls, so it works for three models or twenty.
 /// Picking a model you have switches at once. The others offer a download first.
-struct ModelPicker: View {
+struct PhoneModelPicker: View {
     let store: ModelStore
     @State private var isOpen: Bool
     @State private var candidate: SpeechModel?
@@ -45,7 +46,7 @@ struct ModelPicker: View {
                     Text(store.defaultModel?.title ?? "None yet")
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(Theme.text)
-                    if let model = store.defaultModel {
+                    if let model = store.defaultModel?.local {
                         Text(model.summary).font(.system(size: 13)).foregroundStyle(Theme.secondaryText)
                     }
                 }
@@ -68,10 +69,9 @@ struct ModelPicker: View {
             ScrollViewReader { reader in
                 FadingScroll(maxHeight: 300) {
                     VStack(alignment: .leading, spacing: 0) {
-                        section("On this \(Device.name)", matching.filter { store.installed.contains($0) && !$0.isOnline })
+                        section("On this \(Device.name)", matching.filter(store.installed.contains))
                         section("Suggested for \(store.language.title)", others.filter { $0 == store.suggested })
                         section("More for \(store.language.title)", others.filter { $0 != store.suggested })
-                        section("Online", matching.filter(\.isOnline))
                     }
                 }
                 .onChange(of: candidate) { _, model in
@@ -85,7 +85,7 @@ struct ModelPicker: View {
 
     private func pick(_ model: SpeechModel) {
         if store.installed.contains(model) {
-            store.makeDefault(model)
+            store.use(.local(model))
             candidate = nil
         } else {
             candidate = candidate == model ? nil : model
@@ -98,7 +98,7 @@ struct ModelPicker: View {
 
     /// Not downloaded, and only the ones that know your language.
     private var others: [SpeechModel] {
-        matching.filter { !store.installed.contains($0) && !$0.isOnline && $0.understands(store.language) }
+        matching.filter { !store.installed.contains($0) && $0.understands(store.language) }
     }
 
     @ViewBuilder private func section(_ title: String, _ models: [SpeechModel]) -> some View {
@@ -125,7 +125,7 @@ private struct ModelRow: View {
     @State private var isHovered = false
 
     private var isInstalled: Bool { store.installed.contains(model) }
-    private var isUsed: Bool { store.defaultModel == model }
+    private var isUsed: Bool { store.defaultModel == .local(model) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -133,13 +133,11 @@ private struct ModelRow: View {
                 Button(action: onSelect) { details.contentShape(.rect) }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(isUsed ? .isSelected : [])
-                if store.isRemovable(model) {
-                    IconButton(title: model.isOnline ? "Forget the key" : "Remove from this \(Device.name)", systemImage: "trash.fill") { store.remove(model) }
+                if isInstalled, !isUsed {
+                    IconButton(title: "Remove from this \(Device.name)", systemImage: "trash.fill") { store.remove(model) }
                 }
             }
-            if isCandidate, !isInstalled, model.isOnline {
-                GroqKeyForm(store: store, model: model, action: "Check and use").padding(.leading, 26).transition(.opacity)
-            } else if isCandidate, !isInstalled, store.downloads[model] == nil {
+            if isCandidate, !isInstalled, store.downloads[model] == nil {
                 Button("Download and use") { Task { await store.download(model, isUsedAfter: true) } }
                     .buttonStyle(PrimaryButtonStyle())
                     .frame(width: 170)
@@ -185,3 +183,4 @@ private struct DownloadLine: View {
         }
     }
 }
+#endif

@@ -108,7 +108,7 @@ struct HistoryHeader: View {
         switch dictation.phase {
         case .idle: return nil
         case .waking, .listening, .paused, .finishing:
-            return dictation.problem ?? (dictation.transcript.isEmpty ? "Listening" : dictation.transcript)
+            return dictation.notice ?? (dictation.transcript.isEmpty ? "Listening" : dictation.transcript)
         case .finished(let message), .failed(let message): return message
         }
     }

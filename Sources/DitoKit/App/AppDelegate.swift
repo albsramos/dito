@@ -8,7 +8,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     private let transcriber = SpeechRouter()
     private let inserter = TextInserter()
     private let history = HistoryStore()
-    private let models = ModelStore(manager: SpeechModelManager())
+    private let models = ModelStore(manager: FluidModelManager(), providers: ProviderManager(keys: ProviderKeychain()))
     private let shortcuts = ShortcutStore()
     private let updates = UpdateStore(checker: GitHubReleases(), current: AppDelegate.version)
     private let permissions = PermissionStore(manager: SystemPermissions())
@@ -29,7 +29,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         notch = NotchWindow(store: dictation)
         dictation.onPhaseChange = { [weak self] in self?.phaseChanged(to: $0) }
         dictation.onSetupNeeded = { [weak self] in self?.showWindow() }
-        dictation.onMicrophoneNeeded = { [weak self] in self?.showSettings() }
+        dictation.onMicrophoneNeeded = { [weak self] in self?.show(.privacy) }
         shortcuts.unregister = { [weak self] in self?.releaseTalkKey() }
         shortcuts.register = { [weak self] in self?.claimTalkKey($0) ?? false }
         shortcuts.advice = GlobeKey.advice
@@ -112,17 +112,22 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         showWindow()
     }
 
+    private func show(_ settings: MainViewState.SettingsPage) {
+        mainState.open(settings)
+        showWindow()
+    }
+
     @objc private func checkForUpdates() {
-        showSettings()
+        show(.general)
         Task { await updates.check() }
     }
 
-    private func prepare(_ model: SpeechModel) async {
+    private func prepare(_ model: SpeechChoice) async {
         do {
             try await transcriber.prepare(model)
         } catch is DamagedModel {
-            models.discard(model)
-            showSettings()
+            if let local = model.local { models.discard(local) }
+            show(.models)
         } catch {
             // The next dictation tries again and says what went wrong.
         }

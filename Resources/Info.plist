@@ -13,6 +13,8 @@
 	<key>LSMinimumSystemVersion</key><string>14.0</string>
 	<key>LSUIElement</key><true/>
 	<key>NSHighResolutionCapable</key><true/>
-	<key>NSMicrophoneUsageDescription</key><string>Dito turns what you say into text on this Mac. Audio is never saved or sent anywhere.</string>
+	<!-- So a speech server on this Mac or the local network can be used without a certificate. -->
+	<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+	<key>NSMicrophoneUsageDescription</key><string>Dito turns what you say into text. Audio is never saved, and only leaves this Mac if you connect an online provider.</string>
 </dict>
 </plist>

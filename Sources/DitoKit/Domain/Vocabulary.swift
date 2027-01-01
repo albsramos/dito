@@ -24,6 +24,13 @@ struct Vocabulary: Equatable {
 
     var prompt: String? { used.isEmpty ? nil : used.joined(separator: ", ") }
 
+    /// The ones ElevenLabs accepts: short, and without brackets.
+    var keyterms: [String] {
+        used.filter { word in
+            word.count <= 50 && word.split(whereSeparator: \.isWhitespace).count <= 5 && !word.contains { "<>{}[]\\".contains($0) }
+        }
+    }
+
     /// Whether a text is made of nothing but these words.
     func covers(_ text: String) -> Bool {
         let known = Set(words.flatMap(Self.pieces))

@@ -13,7 +13,7 @@ public struct PhoneView: View {
             if app.models.isReady {
                 home.transition(.opacity)
             } else {
-                WelcomeView(store: app.models).transition(.opacity)
+                PhoneWelcome(store: app.models).transition(.opacity)
             }
             PhonePanel(store: app.dictation)
         }

@@ -25,12 +25,23 @@ final class FakeRecorder: AudioRecording {
 
 actor FakeTranscriber: SpeechTranscribing {
     var result: Result<String, Error>
+    /// What a model on this Mac says, if that's different.
+    private var local: Result<String, Error>?
+    private var hold: @Sendable () async -> Void = {}
     private(set) var asked = 0
-    init(_ result: Result<String, Error>) { self.result = result }
+    private(set) var askedLocal = 0
+    init(_ result: Result<String, Error>, local: Result<String, Error>? = nil) { (self.result, self.local) = (result, local) }
     func set(_ result: Result<String, Error>) { self.result = result }
-    func prepare(_ model: SpeechModel) async throws {}
+    /// Keeps a model on this Mac busy until this returns.
+    func holdLocal(_ hold: @escaping @Sendable () async -> Void) { self.hold = hold }
+    func prepare(_ model: SpeechChoice) async throws {}
     func beginRecording() async {}
-    func transcribe(_ samples: [Float], with model: SpeechModel) async throws -> String {
+    func transcribe(_ samples: [Float], with model: SpeechChoice) async throws -> String {
+        if let local, !model.isOnline {
+            askedLocal += 1
+            await hold()
+            return try local.get()
+        }
         asked += 1
         return try result.get()
     }
@@ -66,8 +77,37 @@ struct FakeModelManager: SpeechModelManaging {
         await hold()
         if isFailing { throw URLError(.notConnectedToInternet) }
     }
-    func connect(_ model: SpeechModel, key: String) async throws { if isFailing { throw GroqProblem.refusedKey } }
     func remove(_ model: SpeechModel) throws { if isRemoveFailing { throw CocoaError(.fileWriteNoPermission) } }
+}
+
+/// Remembers keys until the test ends.
+final class FakeKeys: KeyKeeping, @unchecked Sendable {
+    var saved: [Provider: String]
+    init(_ saved: [Provider: String] = [:]) { self.saved = saved }
+    func isSaved(_ provider: Provider) -> Bool { saved[provider] != nil }
+    func read(_ provider: Provider) -> String? { saved[provider] }
+    func save(_ key: String, for provider: Provider) throws { saved[provider] = key }
+    func remove(_ provider: Provider) throws { saved[provider] = nil }
+}
+
+final class FakeProviders: ProviderManaging, @unchecked Sendable {
+    var connected: Set<Provider>
+    var endpoint: CustomEndpoint?
+    var problem: OnlineProblem?
+    init(_ connected: Set<Provider> = [], endpoint: CustomEndpoint? = nil, problem: OnlineProblem? = nil) {
+        (self.connected, self.endpoint, self.problem) = (connected, endpoint, problem)
+        if endpoint != nil { self.connected.insert(.custom) }
+    }
+    func isConnected(_ provider: Provider) -> Bool { connected.contains(provider) }
+    func connect(_ provider: Provider, key: String, endpoint: CustomEndpoint?) async throws {
+        if let problem { throw problem }
+        connected.insert(provider)
+        if provider == .custom { self.endpoint = endpoint }
+    }
+    func disconnect(_ provider: Provider) throws {
+        connected.remove(provider)
+        if provider == .custom { endpoint = nil }
+    }
 }
 
 final class FakeRemover: AppRemoving {

@@ -22,9 +22,7 @@ struct Sidebar: View {
         VStack(spacing: 4) {
             // Room for the window's buttons.
             Color.clear.frame(height: 22)
-            SidebarButton(
-                title: "History", systemImage: "clock.arrow.circlepath", isSelected: state.page == .history, isNameShown: !isSmall
-            ) { state.page = .history }
+            navigation.animation(.smooth(duration: 0.3), value: state.page)
             Spacer()
             tools.animation(motion, value: isSettingsNamed)
         }
@@ -34,13 +32,49 @@ struct Sidebar: View {
         .overlay(alignment: .trailing) { if !isWindowSmall { edge.offset(x: 5) } }
     }
 
+    /// The pages, or the parts of Settings. One fades out as the other slides in from the right.
+    private var navigation: some View {
+        ZStack(alignment: .top) {
+            if state.page == .history {
+                SidebarButton(
+                    title: "History", systemImage: "clock.arrow.circlepath", isSelected: true, isNameShown: !isSmall
+                ) { state.page = .history }
+                .transition(.opacity)
+            } else {
+                sections.transition(isMotionReduced ? .opacity : .opacity.combined(with: .offset(x: 24)))
+            }
+        }
+    }
+
+    private var sections: some View {
+        VStack(spacing: 4) {
+            SidebarButton(title: isSmall ? "Back to History" : "Settings", systemImage: "chevron.left", isSelected: false, isNameShown: !isSmall) {
+                state.page = .history
+            }
+            .accessibilityHint("Goes back to History")
+            .padding(.bottom, 4)
+            ForEach(MainViewState.SettingsPage.allCases) { page in
+                SidebarButton(
+                    title: page.title, systemImage: page.systemImage, isSelected: state.settingsPage == page, isNameShown: !isSmall
+                ) { state.settingsPage = page }
+            }
+        }
+    }
+
     /// A row while the panel is open, a column once it's folded.
     private var tools: some View {
         let layout = isSmall ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
         return layout {
-            SidebarButton(
-                title: "Settings", systemImage: "gearshape", isSelected: state.page == .settings, isNameShown: isSettingsNamed
-            ) { state.page = .settings }
+            // The way to the other page.
+            if state.page == .history {
+                SidebarButton(title: "Settings", systemImage: "gearshape", isSelected: false, isNameShown: isSettingsNamed) {
+                    state.page = .settings
+                }
+            } else {
+                SidebarButton(title: "History", systemImage: "clock.arrow.circlepath", isSelected: false, isNameShown: isSettingsNamed) {
+                    state.page = .history
+                }
+            }
             if !isSmall, !isSettingsNamed { Spacer(minLength: 0) }
             IconButton(
                 title: scheme == .dark ? "Switch to light mode" : "Switch to dark mode", systemImage: scheme == .dark ? "sun.max" : "moon"
@@ -79,6 +113,28 @@ struct Sidebar: View {
     }
 
     private var motion: Animation? { isMotionReduced ? nil : .smooth(duration: 0.3) }
+}
+
+extension MainViewState.SettingsPage {
+    var title: String {
+        switch self {
+        case .models: "Models"
+        case .shortcut: "Shortcut"
+        case .words: "Your words"
+        case .privacy: "Privacy"
+        case .general: "General"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .models: "waveform"
+        case .shortcut: "keyboard"
+        case .words: "text.bubble"
+        case .privacy: "checkmark.shield"
+        case .general: "slider.horizontal.3"
+        }
+    }
 }
 
 private struct SidebarButton: View {

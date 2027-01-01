@@ -17,12 +17,6 @@ struct SnapshotTests {
         let permissions = PermissionStore(manager: FakePermissions(statuses: [.accessibility: .denied]))
 
         for scheme in [ColorScheme.light, .dark] {
-            try await save(
-                ModelPicker(store: models, isOpen: true).padding(16).background(Theme.background), "models-\(scheme)",
-                size: CGSize(width: 560, height: 480), scheme: scheme)
-            try await save(
-                ModelPicker(store: models, isOpen: true).padding(16).background(Theme.background), "models-scrolled-\(scheme)",
-                size: CGSize(width: 560, height: 480), scheme: scheme, scrolledTo: 90)
             let state = MainViewState(defaults: temporaryDefaults())
             state.choose(scheme)
             let updates = UpdateStore(checker: FakeUpdateChecker(newest: .success(AppVersion("0.4.0"))), current: AppVersion("0.3.0")!)
@@ -45,14 +39,14 @@ struct SnapshotTests {
             await dictation.start(inWindow: true)
             try await save(view, "history-talking-\(scheme)", size: size, scheme: scheme)
             dictation.cancel()
-            state.page = .settings
-            try await save(view, "settings-\(scheme)", size: size, scheme: scheme)
-            try await save(view, "settings-all-\(scheme)", size: CGSize(width: 760, height: 1060), scheme: scheme)
+            for page in MainViewState.SettingsPage.allCases {
+                state.open(page)
+                try await save(view, "settings-\(page)-\(scheme)", size: size, scheme: scheme)
+            }
             await updates.check()
             try await save(view, "settings-update-\(scheme)", size: size, scheme: scheme)
             updates.forget()
-            try await save(view, "settings-wide-\(scheme)", size: CGSize(width: 1720, height: 900), scheme: scheme)
-            try await save(view, "settings-small-\(scheme)", size: CGSize(width: 480, height: 720), scheme: scheme)
+            try await save(view, "settings-general-all-\(scheme)", size: CGSize(width: 900, height: 860), scheme: scheme)
             state.page = .history
             try await save(view, "history-small-\(scheme)", size: CGSize(width: 480, height: 560), scheme: scheme)
             state.resizeSidebar(to: 170)
@@ -60,40 +54,90 @@ struct SnapshotTests {
             state.toggleSidebar()
             try await save(view, "history-folded-\(scheme)", size: size, scheme: scheme, scrolledTo: 74)
         }
-        let fresh = ModelStore(manager: FakeModelManager(), defaults: temporaryDefaults())
-        try await save(WelcomeView(store: fresh).background(Theme.background), "welcome", size: CGSize(width: 760, height: 560), scheme: .light)
+    }
+
+    @Test func welcome() async throws {
+        for scheme in [ColorScheme.light, .dark] {
+            let fresh = ModelStore(manager: FakeModelManager(), providers: FakeProviders(), defaults: temporaryDefaults())
+            try await save(WelcomeView(store: fresh), "welcome-\(scheme)", size: CGSize(width: 760, height: 760), scheme: scheme)
+        }
         for (name, step) in [("welcome-downloading", ModelDownload.downloading(0.42)), ("welcome-preparing", .preparing)] {
             let store = ModelStore(manager: FakeModelManager(steps: [step], duration: .seconds(3)), defaults: temporaryDefaults())
             let download = Task { await store.download(.parakeetV2) }
-            try await save(WelcomeView(store: store).background(Theme.background), name, size: CGSize(width: 760, height: 560), scheme: .light)
+            try await save(WelcomeView(store: store), name, size: CGSize(width: 480, height: 560), scheme: .light)
             await download.value
         }
     }
 
-    @Test func groq() async throws {
-        let models = ModelStore(manager: FakeModelManager(installed: Set(SpeechModel.online)), defaults: temporaryDefaults())
-        models.setWords("TypeScript, React, useEffect, Next.js, pnpm, PostgreSQL, pgx, Docker, Kubernetes, FastAPI, Claude Code")
+    /// The Models page in a wide, a usual and a small window, with a provider and a download.
+    @Test func models() async throws {
+        let manager = FakeModelManager(installed: [.parakeetV2, .parakeetRedux], steps: [.downloading(0.62)], duration: .seconds(60))
+        let models = ModelStore(manager: manager, providers: FakeProviders([.groq]), defaults: temporaryDefaults())
+        let download = Task { await models.download(.parakeetUltra) }
         let history = HistoryStore(file: temporaryFile(), defaults: temporaryDefaults())
-        let settings = SettingsView(
-            store: models, shortcuts: ShortcutStore(defaults: temporaryDefaults()),
-            updates: UpdateStore(checker: FakeUpdateChecker(), current: AppVersion("0.4.0")!), history: history,
+        let state = MainViewState(defaults: temporaryDefaults())
+        state.open(.models)
+        let view = MainView(
+            state: state, dictation: makeDictation(models, history, FakeTranscriber(.success(""))), models: models, history: history,
+            shortcuts: ShortcutStore(defaults: temporaryDefaults()),
+            updates: UpdateStore(checker: FakeUpdateChecker(), current: AppVersion("0.4.0")!),
             uninstall: UninstallStore(remover: FakeRemover(), models: models, history: history),
-            permissions: PermissionStore(manager: FakePermissions()))
-        try await save(settings.background(Theme.background), "groq-settings", size: CGSize(width: 560, height: 700), scheme: .dark)
-        try await save(
-            ModelPicker(store: models, isOpen: true).padding(16).background(Theme.background), "groq-models",
-            size: CGSize(width: 560, height: 480), scheme: .dark, scrolledTo: 90)
-        try await save(
-            GroqKeyForm(store: models, model: .groqTurbo, action: "Check and use").padding(16).background(Theme.background), "groq-key",
-            size: CGSize(width: 480, height: 130), scheme: .dark)
-        let dictation = DictationStore(
-            recorder: FakeRecorder(), transcriber: FakeTranscriber(.failure(GroqProblem.unreachable)), inserter: FakeInserter(),
-            models: models, history: history)
+            permissions: PermissionStore(manager: FakePermissions())) { _ in }
+        for scheme in [ColorScheme.light, .dark] {
+            state.choose(scheme)
+            try await save(view, "models-wide-\(scheme)", size: CGSize(width: 1240, height: 900), scheme: scheme)
+        }
+        try await save(view, "models-tall", size: CGSize(width: 760, height: 1300), scheme: .dark)
+        models.use(.online(Provider.groq.models[0]))
+        models.setFallback(true)
+        models.setWords("TypeScript, React, useEffect, Next.js, pnpm, PostgreSQL, pgx, Docker, Kubernetes, FastAPI, Claude Code")
+        try await save(view, "models-groq", size: CGSize(width: 1240, height: 900), scheme: .dark)
+        try await save(view, "models-small", size: CGSize(width: 480, height: 720), scheme: .dark)
+        for page in [MainViewState.SettingsPage.words, .privacy] {
+            state.open(page)
+            try await save(view, "groq-\(page)", size: CGSize(width: 760, height: 560), scheme: .dark)
+        }
+        models.cancelDownload(.parakeetUltra)
+        await download.value
+    }
+
+    @Test func connect() async throws {
+        let store = ModelStore(manager: FakeModelManager(), providers: FakeProviders([.groq]), defaults: temporaryDefaults())
+        let size = CGSize(width: 460, height: 420)
+        for scheme in [ColorScheme.light, .dark] {
+            try await save(ConnectSheet(store: store, provider: .openAI, key: "sk-proj-0123456789"), "connect-key-\(scheme)", size: size, scheme: scheme)
+            try await save(ConnectSheet(store: store, provider: .custom), "connect-custom-\(scheme)", size: CGSize(width: 460, height: 540), scheme: scheme)
+            try await save(ConnectSheet(store: store, provider: .groq), "connect-done-\(scheme)", size: size, scheme: scheme)
+        }
+    }
+
+    /// What the notch says when a provider doesn't answer, without and with a model on this Mac that may take over.
+    @Test func fallback() async throws {
+        let models = ModelStore(
+            manager: FakeModelManager(installed: [.parakeetV2]), providers: FakeProviders([.groq]), defaults: temporaryDefaults())
+        models.use(.online(Provider.groq.models[0]))
+        let words = "Let's move the model picker review to Thursday afternoon."
+        let transcriber = FakeTranscriber(.failure(OnlineProblem.unreachable(.groq)), local: .success(words))
+        let dictation = makeDictation(models, HistoryStore(file: temporaryFile(), defaults: temporaryDefaults()), transcriber)
+        let layout = NotchLayout(notch: CGSize(width: 200, height: 34), hasNotch: true)
+        let notch = NotchView(store: dictation, layout: layout).background(.gray)
         await dictation.start()
         await dictation.finish()
-        let layout = NotchLayout(notch: CGSize(width: 200, height: 34), hasNotch: true)
-        try await save(
-            NotchView(store: dictation, layout: layout).background(.gray), "groq-failed", size: layout.windowSize, scheme: .dark)
+        try await save(notch, "fallback-1-off", size: layout.windowSize, scheme: .dark)
+        models.setFallback(true)
+        let (gate, opener) = AsyncStream.makeStream(of: Void.self)
+        await transcriber.holdLocal { for await _ in gate {} }
+        let finish = Task { await dictation.finish() }
+        try await eventually { dictation.helper != nil }
+        try await save(notch, "fallback-2-finishing", size: layout.windowSize, scheme: .dark)
+        opener.finish()
+        try await eventually { dictation.phase != .finishing }
+        try await save(notch, "fallback-3-done", size: layout.windowSize, scheme: .dark)
+        await finish.value
+    }
+
+    private func makeDictation(_ models: ModelStore, _ history: HistoryStore, _ transcriber: FakeTranscriber) -> DictationStore {
+        DictationStore(recorder: FakeRecorder(), transcriber: transcriber, inserter: FakeInserter(), models: models, history: history)
     }
 
     /// A day with notes from morning to evening, a pinned one, and one from two days ago.
@@ -148,47 +192,6 @@ struct SnapshotTests {
         try await Task.sleep(for: .milliseconds(1000))
         try capture(window, "notch-5-done")
         await finish.value
-    }
-
-    /// Films what used to jump: opening the model list, and the answer about updates.
-    @Test func settingsMove() async throws {
-        let history = HistoryStore(file: temporaryFile(), defaults: temporaryDefaults())
-        let models = ModelStore(manager: FakeModelManager(installed: [.parakeetV2]), defaults: temporaryDefaults())
-        let updates = UpdateStore(checker: FakeUpdateChecker(newest: .success(AppVersion("0.4.0"))), current: AppVersion("0.4.0")!)
-        let view = SettingsView(
-            store: models, shortcuts: ShortcutStore(defaults: temporaryDefaults()), updates: updates, history: history,
-            uninstall: UninstallStore(remover: FakeRemover(), models: models, history: history),
-            permissions: PermissionStore(manager: FakePermissions(statuses: [.accessibility: .allowed, .microphone: .allowed])))
-        print("move: the Mac reduces motion: \(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)")
-        // Test Macs may reduce motion, and then Dito rightly skips what this films.
-        let moving = view.background(Theme.background).environment(\._accessibilityReduceMotion, false)
-        let window = makeWindow(moving, size: CGSize(width: 560, height: 960), scheme: .dark)
-        try await Task.sleep(for: .milliseconds(500))
-        try capture(window, "move-1")
-        await updates.check()
-        try await Task.sleep(for: .milliseconds(600))
-        try capture(window, "move-2-latest")
-        click(window, at: CGPoint(x: 300, y: 130))
-        let start = ContinuousClock.now
-        for step in 3...8 {
-            try await Task.sleep(for: .milliseconds(25))
-            print("move-\(step) after \(start.duration(to: .now))")
-            try capture(window, "move-\(step)")
-        }
-        try await Task.sleep(for: .milliseconds(600))
-        try capture(window, "move-9-open")
-        window.orderOut(nil)
-    }
-
-    /// `point` is measured from the top left.
-    private func click(_ window: NSWindow, at point: CGPoint) {
-        let place = CGPoint(x: point.x, y: window.frame.height - point.y)
-        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            guard let event = NSEvent.mouseEvent(
-                with: type, location: place, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { continue }
-            window.sendEvent(event)
-        }
     }
 
     private func scroll(_ view: NSView?, to offset: Double) {

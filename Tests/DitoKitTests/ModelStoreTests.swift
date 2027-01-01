@@ -8,17 +8,17 @@ struct ModelStoreTests {
         let store = ModelStore(manager: FakeModelManager(), defaults: defaults)
         #expect(!store.isReady)
         await store.download(.parakeetV2)
-        #expect(store.defaultModel == .parakeetV2)
+        #expect(store.defaultModel == .local(.parakeetV2))
         #expect(store.downloads.isEmpty)
     }
 
     @Test func downloadAndUseSwitchesOnlyOnceItWorked() async {
         let store = ModelStore(manager: FakeModelManager(installed: [.parakeetV2]), defaults: temporaryDefaults())
         await store.download(.parakeetUltra, isUsedAfter: true)
-        #expect(store.defaultModel == .parakeetUltra)
+        #expect(store.defaultModel == .local(.parakeetUltra))
         let failing = ModelStore(manager: FakeModelManager(installed: [.parakeetV2], isFailing: true), defaults: temporaryDefaults())
         await failing.download(.parakeetUltra, isUsedAfter: true)
-        #expect(failing.defaultModel == .parakeetV2)
+        #expect(failing.defaultModel == .local(.parakeetV2))
     }
 
     @Test func failedDownloadExplainsItself() async {
@@ -48,34 +48,12 @@ struct ModelStoreTests {
         let defaults = temporaryDefaults()
         defaults.set("v2", forKey: "defaultModel")
         let store = ModelStore(manager: FakeModelManager(installed: [.parakeetRedux]), defaults: defaults)
-        #expect(store.defaultModel == .parakeetRedux)
+        #expect(store.defaultModel == .local(.parakeetRedux))
     }
 
     @Test func theDefaultCannotBeRemoved() {
         let store = ModelStore(manager: FakeModelManager(installed: [.parakeetV2]), defaults: temporaryDefaults())
         store.remove(.parakeetV2)
-        #expect(store.installed == [.parakeetV2])
-    }
-
-    @Test func aWorkingKeySwitchesToGroq() async {
-        let store = ModelStore(manager: FakeModelManager(installed: [.parakeetV2]), defaults: temporaryDefaults())
-        await store.connect(.groqWhisper, key: " \n")
-        #expect(store.defaultModel == .parakeetV2)
-        await store.connect(.groqWhisper, key: "gsk_test\n")
-        #expect(store.defaultModel == .groqWhisper)
-        #expect(!store.isConnecting)
-        store.choose(.japanese)
-        #expect(store.mismatch == nil)
-    }
-
-    @Test func theOnlineModelsShareOneKey() async {
-        let store = ModelStore(manager: FakeModelManager(installed: [.parakeetV2]), defaults: temporaryDefaults())
-        await store.connect(.groqTurbo, key: "gsk_test")
-        #expect(store.defaultModel == .groqTurbo)
-        store.remove(.groqWhisper)
-        #expect(store.installed.isSuperset(of: SpeechModel.online))
-        store.makeDefault(.parakeetV2)
-        store.remove(.groqWhisper)
         #expect(store.installed == [.parakeetV2])
     }
 
@@ -85,12 +63,13 @@ struct ModelStoreTests {
         #expect(ModelStore(manager: FakeModelManager(), defaults: defaults).words == "useEffect, pgx")
     }
 
-    @Test func aRefusedKeyChangesNothing() async {
-        let store = ModelStore(manager: FakeModelManager(installed: [.parakeetV2], isFailing: true), defaults: temporaryDefaults())
-        await store.connect(.groqWhisper, key: "gsk_wrong")
-        #expect(store.defaultModel == .parakeetV2)
-        #expect(!store.installed.contains(.groqWhisper))
-        #expect(store.errorMessage == "Couldn't use that key. Groq refused the key.")
+    @Test func aCancelledDownloadIsForgotten() async throws {
+        let store = ModelStore(manager: FakeModelManager(duration: .seconds(30)), defaults: temporaryDefaults())
+        let download = Task { await store.download(.parakeetV2) }
+        try await eventually { store.downloads[.parakeetV2] != nil }
+        store.cancelDownload(.parakeetV2)
+        await download.value
+        #expect(store.downloads.isEmpty && !store.isReady && store.errorMessage == nil)
     }
 
     @Test func downloadNeverGoesBackwards() {
